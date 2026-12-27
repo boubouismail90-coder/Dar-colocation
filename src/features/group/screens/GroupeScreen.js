@@ -7,6 +7,7 @@ import {
   FlatList,
   StyleSheet,
   Alert,
+  useWindowDimensions,
 } from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
 import { Ionicons } from '@expo/vector-icons';
@@ -14,9 +15,13 @@ import { creerGroupe, ajouterMembre, supprimerMembre } from '../groupSlice';
 import { deconnecter } from '../../auth/authSlice';
 import { colors } from '../../../theme/colors';
 import { spacing } from '../../../theme/spacing';
+import { shadows } from '../../../theme/shadows';
+import { typography } from '../../../theme/typography';
 
 export default function GroupeScreen() {
   const dispatch = useDispatch();
+  const { width } = useWindowDimensions();
+  const estDesktop = width >= spacing.desktopBreakpoint;
   const utilisateur = useSelector((state) => state.auth.utilisateur);
   const groupe = useSelector((state) => state.group.groupe);
 
@@ -85,100 +90,168 @@ export default function GroupeScreen() {
   };
 
   return (
-    <View style={styles.container}>
-      {/* En-tête utilisateur */}
-      <View style={styles.carteUser}>
-        <View>
-          <Text style={styles.labelMuted}>Connecté en tant que</Text>
-          <Text style={styles.nomUser}>
-            {utilisateur ? utilisateur.nom : 'Colocataire'}
-          </Text>
+    <View
+      style={[
+        styles.container,
+        estDesktop ? styles.containerDesktop : styles.containerMobile,
+      ]}
+    >
+      <View style={styles.pageHeader}>
+        <View style={styles.pageHeaderCopy}>
+          <Text style={styles.eyebrow}>VOTRE FOYER</Text>
+          <Text style={styles.title}>Colocation</Text>
+          <Text style={styles.subtitle}>Gérez votre groupe et ses colocataires.</Text>
         </View>
-        <TouchableOpacity
-          style={styles.boutonDeconnexion}
-          onPress={() => dispatch(deconnecter())}
-        >
-          <Ionicons name="log-out-outline" size={20} color={colors.danger || '#C62828'} />
-        </TouchableOpacity>
       </View>
 
-      {erreur ? <Text style={styles.erreur}>{erreur}</Text> : null}
-
-      {/* Cas 1 : Aucun groupe créé */}
-      {!groupe ? (
-        <View style={styles.carte}>
-          <Text style={styles.titre}>Créer ma colocation</Text>
-          <Text style={styles.sousTitre}>
-            Donne un nom à ton logement pour inviter tes colocataires.
-          </Text>
-          <TextInput
-            style={styles.input}
-            placeholder="Ex: Appartement Maarif"
-            placeholderTextColor={colors.textMuted}
-            value={nomGroupe}
-            onChangeText={setNomGroupe}
-          />
-          <TouchableOpacity style={styles.bouton} onPress={handleCreerGroupe}>
-            <Text style={styles.texteBouton}>Créer le groupe</Text>
-          </TouchableOpacity>
+      {erreur ? (
+        <View style={styles.erreurBox} accessibilityRole="alert">
+          <Ionicons name="alert-circle-outline" size={17} color={colors.danger} />
+          <Text style={styles.erreur}>{erreur}</Text>
         </View>
-      ) : (
-        /* Cas 2 : Groupe existant */
-        <View style={styles.flex}>
-          <View style={styles.carte}>
-            <Text style={styles.titre}>{groupe.nom}</Text>
-            <Text style={styles.sousTitre}>
-              {groupe.membres.length} colocataire(s)
-            </Text>
+      ) : null}
 
-            <View style={styles.rowInput}>
-              <TextInput
-                style={[styles.input, styles.inputFlex]}
-                placeholder="Nom du colocataire"
-                placeholderTextColor={colors.textMuted}
-                value={nomMembre}
-                onChangeText={setNomMembre}
-              />
-              <TouchableOpacity
-                style={styles.boutonAjout}
-                onPress={handleAjouterMembre}
-              >
-                <Ionicons name="add" size={24} color={colors.surface} />
-              </TouchableOpacity>
+      <View
+        style={[
+          styles.layout,
+          estDesktop ? styles.layoutRow : styles.layoutMobile,
+        ]}
+      >
+        <View style={[styles.sideColumn, estDesktop && styles.sideColumnDesktop]}>
+          {/* En-tête utilisateur */}
+          <View style={styles.carteUser}>
+            <View style={styles.userAvatar}>
+              <Text style={styles.userInitial}>
+                {(utilisateur?.nom || 'C').trim().charAt(0).toUpperCase()}
+              </Text>
             </View>
+            <View style={styles.userCopy}>
+              <Text style={styles.labelMuted}>Connecté en tant que</Text>
+              <Text style={styles.nomUser} numberOfLines={1}>
+                {utilisateur ? utilisateur.nom : 'Colocataire'}
+              </Text>
+            </View>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="Se déconnecter"
+              style={styles.boutonDeconnexion}
+              onPress={() => dispatch(deconnecter())}
+            >
+              <Ionicons name="log-out-outline" size={18} color={colors.danger} />
+            </TouchableOpacity>
           </View>
 
-          <FlatList
-            data={groupe.membres}
-            keyExtractor={(item) => item.id}
-            contentContainerStyle={styles.liste}
-            ListEmptyComponent={
-              <Text style={styles.vide}>Aucun colocataire pour le moment.</Text>
-            }
-            renderItem={({ item }) => (
-              <View style={styles.membreItem}>
-                <View style={styles.membreInfo}>
-                  <Ionicons
-                    name="person-circle-outline"
-                    size={28}
-                    color={colors.primary}
-                  />
-                  <Text style={styles.membreNom}>{item.nom}</Text>
+          {groupe ? (
+            <View style={styles.carteGroupe}>
+              <View style={styles.groupeHeader}>
+                <View style={styles.groupeIcon}>
+                  <Ionicons name="home-outline" size={20} color={colors.primary} />
                 </View>
+                <View style={styles.groupeCopy}>
+                  <Text style={styles.titre} numberOfLines={1}>{groupe.nom}</Text>
+                  <Text style={styles.sousTitre}>
+                    {groupe.membres.length} colocataire{groupe.membres.length > 1 ? 's' : ''}
+                  </Text>
+                </View>
+              </View>
+
+              <Text style={styles.fieldLabel}>Ajouter un colocataire</Text>
+              <View style={styles.rowInput}>
+                <TextInput
+                  style={[styles.input, styles.inputFlex]}
+                  placeholder="Nom du colocataire"
+                  placeholderTextColor={colors.textMuted}
+                  value={nomMembre}
+                  onChangeText={setNomMembre}
+                  returnKeyType="done"
+                  onSubmitEditing={handleAjouterMembre}
+                />
                 <TouchableOpacity
-                  onPress={() => handleSupprimerMembre(item.id, item.nom)}
+                  accessibilityRole="button"
+                  accessibilityLabel="Ajouter le colocataire"
+                  style={styles.boutonAjout}
+                  onPress={handleAjouterMembre}
                 >
-                  <Ionicons
-                    name="trash-outline"
-                    size={20}
-                    color={colors.danger || '#C62828'}
-                  />
+                  <Ionicons name="add" size={22} color={colors.white} />
                 </TouchableOpacity>
               </View>
-            )}
-          />
+            </View>
+          ) : null}
         </View>
-      )}
+
+        <View style={styles.mainColumn}>
+          {groupe ? (
+            <FlatList
+              data={groupe.membres}
+              keyExtractor={(item) => item.id}
+              style={styles.membersCard}
+              contentContainerStyle={styles.liste}
+              showsVerticalScrollIndicator={false}
+              ListHeaderComponent={
+                <View style={styles.membersHeader}>
+                  <Text style={styles.membersTitle}>Membres du groupe</Text>
+                  <View style={styles.countBadge}>
+                    <Text style={styles.countText}>{groupe.membres.length}</Text>
+                  </View>
+                </View>
+              }
+              ListEmptyComponent={
+                <Text style={styles.vide}>Aucun colocataire pour le moment.</Text>
+              }
+              renderItem={({ item, index }) => (
+                <View style={[styles.membreItem, index === 0 && styles.membreItemFirst]}>
+                  <View style={styles.membreInfo}>
+                    <View style={styles.membreAvatar}>
+                      <Text style={styles.membreInitial}>
+                        {(item.nom || '?').trim().charAt(0).toUpperCase()}
+                      </Text>
+                    </View>
+                    <Text style={styles.membreNom} numberOfLines={1}>{item.nom}</Text>
+                  </View>
+                  <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel={`Retirer ${item.nom}`}
+                    style={styles.boutonSupprimer}
+                    onPress={() => handleSupprimerMembre(item.id, item.nom)}
+                    hitSlop={spacing.sm}
+                  >
+                    <Ionicons name="trash-outline" size={16} color={colors.danger} />
+                  </TouchableOpacity>
+                </View>
+              )}
+            />
+          ) : (
+            /* Cas 1 : Aucun groupe créé */
+            <View style={styles.emptyCard}>
+              <View style={styles.emptyIcon}>
+                <Ionicons name="home-outline" size={22} color={colors.primary} />
+              </View>
+              <Text style={styles.titre}>Créer le groupe de la maison</Text>
+              <Text style={styles.sousTitre}>
+                Donnez un nom à la maison que vous partagez, puis ajoutez les personnes qui y vivent.
+              </Text>
+              <TextInput
+                style={styles.input}
+                placeholder="Ex. Darna"
+                placeholderTextColor={colors.textMuted}
+                value={nomGroupe}
+                onChangeText={setNomGroupe}
+                returnKeyType="done"
+                onSubmitEditing={handleCreerGroupe}
+              />
+              <TouchableOpacity
+                accessibilityRole="button"
+                style={styles.bouton}
+                onPress={handleCreerGroupe}
+                activeOpacity={0.86}
+              >
+                <Text style={styles.texteBouton}>Créer le groupe</Text>
+                <Ionicons name="arrow-forward" size={17} color={colors.white} />
+              </TouchableOpacity>
+            </View>
+          )}
+        </View>
+      </View>
     </View>
   );
 }
@@ -187,116 +260,201 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.background,
-    padding: spacing.md,
+    paddingHorizontal: 20,
+    width: '100%',
+    maxWidth: spacing.screenMax,
+    alignSelf: 'center',
   },
-  flex: {
-    flex: 1,
+  containerMobile: { paddingTop: 12 },
+  containerDesktop: { paddingTop: 28, paddingHorizontal: 32 },
+  pageHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 20 },
+  pageHeaderCopy: { flex: 1 },
+  eyebrow: { ...typography.kicker, color: colors.primary, marginBottom: 6 },
+  title: { ...typography.display, color: colors.text },
+  subtitle: { color: colors.textMuted, fontSize: 14, marginTop: 4 },
+  erreurBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.dangerSoft,
+    borderRadius: spacing.radiusSm,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    marginBottom: 14,
   },
+  erreur: { flex: 1, color: colors.danger, fontSize: 12, lineHeight: 17, marginLeft: 8 },
+  layout: {},
+  layoutRow: { flex: 1, flexDirection: 'row', gap: 20 },
+  layoutMobile: { flex: 1, paddingBottom: spacing.tabBarSpace },
+  sideColumn: {},
+  sideColumnDesktop: { width: 360 },
+  mainColumn: { flex: 1, minHeight: 0 },
   carteUser: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
     backgroundColor: colors.surface,
-    padding: spacing.md,
-    borderRadius: 12,
-    marginBottom: spacing.md,
+    padding: 12,
+    paddingRight: 10,
+    borderRadius: spacing.radiusLg,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+    ...shadows.card,
   },
-  labelMuted: {
-    fontSize: 12,
-    color: colors.textMuted,
+  userAvatar: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.primarySoft,
   },
-  nomUser: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: colors.primary,
-  },
+  userInitial: { color: colors.primary, fontSize: 14, fontWeight: '700' },
+  userCopy: { flex: 1, marginLeft: 11 },
+  labelMuted: { fontSize: 11, fontWeight: '600', color: colors.textMuted },
+  nomUser: { fontSize: 14, fontWeight: '600', color: colors.text, marginTop: 1 },
   boutonDeconnexion: {
-    padding: spacing.sm,
+    width: 36,
+    height: 36,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.dangerSoft,
   },
-  carte: {
+  carteGroupe: {
     backgroundColor: colors.surface,
     padding: spacing.md,
-    borderRadius: 12,
-    marginBottom: spacing.md,
-  },
-  titre: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: colors.primary,
-    marginBottom: spacing.xs,
-  },
-  sousTitre: {
-    fontSize: 13,
-    color: colors.textMuted,
-    marginBottom: spacing.md,
-  },
-  input: {
+    borderRadius: spacing.radiusLg,
+    marginBottom: 12,
     borderWidth: 1,
-    borderColor: colors.border || '#D9D9D9',
-    borderRadius: 8,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    marginBottom: spacing.md,
-    color: colors.text || '#1A1A1A',
+    borderColor: colors.border,
+    ...shadows.card,
   },
-  rowInput: {
+  groupeHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 16 },
+  groupeIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.primarySoft,
+  },
+  groupeCopy: { flex: 1, marginLeft: 11 },
+  titre: { ...typography.section, color: colors.text },
+  sousTitre: { fontSize: 12, color: colors.textMuted, marginTop: 2 },
+  fieldLabel: { fontSize: 12, fontWeight: '600', color: colors.textMuted, marginBottom: 6 },
+  input: {
+    minHeight: 44,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    backgroundColor: colors.surface,
+    borderRadius: spacing.radiusMd,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    marginBottom: spacing.md,
+    color: colors.text,
+    fontSize: 14,
+  },
+  rowInput: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  inputFlex: { flex: 1, minWidth: 0, marginBottom: 0 },
+  bouton: {
+    minHeight: 46,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
-  },
-  inputFlex: {
-    flex: 1,
-    marginBottom: 0,
-  },
-  bouton: {
+    justifyContent: 'center',
+    gap: 8,
     backgroundColor: colors.primary,
-    paddingVertical: spacing.md,
-    borderRadius: 8,
-    alignItems: 'center',
+    paddingVertical: 12,
+    borderRadius: spacing.radiusMd,
+    ...shadows.hero,
   },
   boutonAjout: {
+    width: 44,
+    height: 44,
     backgroundColor: colors.primary,
-    padding: spacing.sm,
-    borderRadius: 8,
+    borderRadius: spacing.radiusMd,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  texteBouton: {
-    color: colors.surface,
-    fontWeight: 'bold',
-    fontSize: 15,
+  texteBouton: { color: colors.white, fontWeight: '700', fontSize: 14 },
+  emptyCard: {
+    width: '100%',
+    maxWidth: 520,
+    backgroundColor: colors.surface,
+    padding: 24,
+    borderRadius: spacing.radiusLg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    ...shadows.card,
   },
-  erreur: {
-    color: colors.danger || '#C62828',
-    fontSize: 13,
-    marginBottom: spacing.sm,
-    textAlign: 'center',
+  emptyIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.primarySoft,
+    marginBottom: 14,
   },
-  liste: {
-    paddingBottom: spacing.lg,
+  membersCard: {
+    flex: 1,
+    backgroundColor: colors.surface,
+    borderRadius: spacing.radiusLg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    ...shadows.card,
   },
+  liste: { paddingHorizontal: spacing.md, paddingBottom: spacing.sm },
+  membersHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  membersTitle: { ...typography.cardTitle, color: colors.text },
+  countBadge: {
+    minWidth: 26,
+    height: 22,
+    paddingHorizontal: 7,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 6,
+    backgroundColor: colors.primarySoft,
+  },
+  countText: { color: colors.primary, fontSize: 11, fontWeight: '700' },
   membreItem: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: colors.surface,
-    padding: spacing.md,
-    borderRadius: 10,
-    marginBottom: spacing.sm,
+    paddingVertical: 11,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
   },
-  membreInfo: {
-    flexDirection: 'row',
+  membreItemFirst: { borderTopWidth: 0 },
+  membreInfo: { flex: 1, flexDirection: 'row', alignItems: 'center', marginRight: spacing.sm },
+  membreAvatar: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     alignItems: 'center',
-    gap: spacing.sm,
+    justifyContent: 'center',
+    backgroundColor: colors.primarySoft,
   },
-  membreNom: {
-    fontSize: 16,
-    color: colors.text || '#1A1A1A',
-    fontWeight: '500',
+  membreInitial: { color: colors.primary, fontSize: 13, fontWeight: '700' },
+  membreNom: { flex: 1, fontSize: 14, color: colors.text, fontWeight: '600', marginLeft: 11 },
+  boutonSupprimer: {
+    width: 32,
+    height: 32,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.dangerSoft,
   },
   vide: {
     textAlign: 'center',
     color: colors.textMuted,
     marginTop: spacing.lg,
+    fontSize: 13,
   },
 });

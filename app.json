@@ -18,7 +18,13 @@
       }
     },
     "web": {
-      "favicon": "./assets/favicon.png"
-    }
+      "favicon": "./assets/favicon.png",
+      "lang": "fr",
+      "dir": "ltr",
+      "themeColor": "#2563EB"
+    },
+    "plugins": [
+      "expo-sqlite"
+    ]
   }
 }

@@ -2,7 +2,7 @@ import { createSlice } from '@reduxjs/toolkit';
 
 const initialState = {
   utilisateur: null,
-  utilisateurs: [],
+  token: null,
 };
 
 const authSlice = createSlice({
@@ -10,19 +10,21 @@ const authSlice = createSlice({
   initialState,
   reducers: {
     inscrire: (state, action) => {
-      state.utilisateurs.push(action.payload);
-      state.utilisateur = action.payload;
+      state.utilisateur = action.payload.utilisateur;
+      state.token = action.payload.token;
     },
     connecter: (state, action) => {
-      state.utilisateur = action.payload;
+      state.utilisateur = action.payload.utilisateur;
+      state.token = action.payload.token;
     },
     deconnecter: (state) => {
       state.utilisateur = null;
+      state.token = null;
     },
     hydraterAuth: (state, action) => {
       if (action.payload) {
         state.utilisateur = action.payload.utilisateur ?? null;
-        state.utilisateurs = action.payload.utilisateurs ?? [];
+        state.token = action.payload.token ?? null;
       }
     },
   },

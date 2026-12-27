@@ -1,0 +1,13 @@
+{
+  "name": "dar-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "API REST Dar avec base SQLite",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js"
+  },
+  "engines": {
+    "node": ">=22.5"
+  }
+}
