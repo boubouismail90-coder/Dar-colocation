@@ -60,6 +60,8 @@ export default function AjouterDepenseScreen({ navigation, route }) {
   const depenseInitiale = route?.params?.depense ?? null;
   const prefill = route?.params?.prefill ?? null;
   const modeEdition = Boolean(depenseInitiale);
+  const identifiantsMembres = membres.map((membre) => String(membre.id));
+  const signatureMembres = JSON.stringify(identifiantsMembres);
 
   const [titre, setTitre] = useState(depenseInitiale?.titre ?? prefill?.titre ?? '');
   const [description, setDescription] = useState(depenseInitiale?.description ?? prefill?.description ?? '');
@@ -76,44 +78,29 @@ export default function AjouterDepenseScreen({ navigation, route }) {
   const [dateTexte, setDateTexte] = useState(() =>
     formaterDateSaisie(depenseInitiale?.date ?? new Date())
   );
-  const [payeurId, setPayeurId] = useState(
+  const [payeurIdEnregistre, setPayeurId] = useState(
     String(depenseInitiale?.payeurId ?? membres[0]?.id ?? '')
   );
-  const [participantsIds, setParticipantsIds] = useState(() =>
-    depenseInitiale?.participantsIds?.length
+  const payeurId = identifiantsMembres.includes(payeurIdEnregistre)
+    ? payeurIdEnregistre
+    : identifiantsMembres[0] ?? '';
+  const [selectionParticipants, setSelectionParticipants] = useState(() => ({
+    signature: signatureMembres,
+    ids: depenseInitiale?.participantsIds?.length
       ? depenseInitiale.participantsIds.map(String)
-      : membres.map((membre) => String(membre.id))
-  );
+      : identifiantsMembres,
+  }));
+  const participantsIds = selectionParticipants.signature === signatureMembres
+    ? selectionParticipants.ids.filter((id) => identifiantsMembres.includes(id))
+    : identifiantsMembres;
   const [erreur, setErreur] = useState('');
   const [chargement, setChargement] = useState(false);
   const [conversion, setConversion] = useState(null);
   const [erreurTaux, setErreurTaux] = useState('');
 
   useEffect(() => {
-    const payeurExiste = membres.some(
-      (membre) => String(membre.id) === String(payeurId)
-    );
-    if (!payeurExiste) setPayeurId(String(membres[0]?.id ?? ''));
-
-    const idsValides = new Set(membres.map((membre) => String(membre.id)));
-    setParticipantsIds((actuels) => {
-      const filtres = actuels.filter((id) => idsValides.has(String(id)));
-      return filtres.length ? filtres : membres.map((membre) => String(membre.id));
-    });
-  }, [membres, payeurId]);
-
-  useEffect(() => {
-    if (!modeEdition && prefill) {
-      setTitre(prefill.titre ?? '');
-      setDescription(prefill.description ?? '');
-    }
-  }, [modeEdition, prefill?.titre, prefill?.description]);
-
-  useEffect(() => {
     const montantNombre = Number(montant.replace(',', '.'));
     if (!montant.trim() || !Number.isFinite(montantNombre) || montantNombre <= 0) {
-      setConversion(null);
-      setErreurTaux('');
       return undefined;
     }
 
@@ -138,11 +125,24 @@ export default function AjouterDepenseScreen({ navigation, route }) {
 
   const basculerParticipant = (id) => {
     const identifiant = String(id);
-    setParticipantsIds((actuels) =>
-      actuels.includes(identifiant)
-        ? actuels.filter((participantId) => participantId !== identifiant)
-        : [...actuels, identifiant]
-    );
+    const nouvelleSelection = participantsIds.includes(identifiant)
+      ? participantsIds.filter((participantId) => participantId !== identifiant)
+      : [...participantsIds, identifiant];
+    setSelectionParticipants({ signature: signatureMembres, ids: nouvelleSelection });
+  };
+
+  const changerMontant = (value) => {
+    const nettoye = value.replace(/[^\d,.]/g, '').replace(',', '.');
+    const [entier = '', decimal = ''] = nettoye.split('.');
+    setMontant(nettoye.includes('.') ? `${entier}.${decimal.slice(0, 2)}` : entier);
+    setConversion(null);
+    setErreurTaux('');
+  };
+
+  const changerDevise = (value) => {
+    setDevise(value);
+    setConversion(null);
+    setErreurTaux('');
   };
 
   const handleEnregistrer = async () => {
@@ -333,11 +333,7 @@ export default function AjouterDepenseScreen({ navigation, route }) {
                   placeholder="0,00"
                   placeholderTextColor={colors.textMuted}
                   value={montant}
-                  onChangeText={(value) => {
-                    const nettoye = value.replace(/[^\d,.]/g, '').replace(',', '.');
-                    const [entier = '', decimal = ''] = nettoye.split('.');
-                    setMontant(nettoye.includes('.') ? `${entier}.${decimal.slice(0, 2)}` : entier);
-                  }}
+                  onChangeText={changerMontant}
                   keyboardType="decimal-pad"
                 />
                 <View style={styles.currencyOptions}>
@@ -350,7 +346,7 @@ export default function AjouterDepenseScreen({ navigation, route }) {
                         styles.currencyOption,
                         devise === option && styles.currencyOptionActive,
                       ]}
-                      onPress={() => setDevise(option)}
+                      onPress={() => changerDevise(option)}
                     >
                       <Text
                         style={[

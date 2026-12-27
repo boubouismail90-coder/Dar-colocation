@@ -27,7 +27,12 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "api": "npm --prefix server start",
-    "api:dev": "npm --prefix server run dev"
+    "api:dev": "npm --prefix server run dev",
+    "lint": "expo lint"
   },
-  "private": true
+  "private": true,
+  "devDependencies": {
+    "eslint": "^9.0.0",
+    "eslint-config-expo": "~58.0.4"
+  }
 }
