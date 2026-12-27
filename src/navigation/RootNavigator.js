@@ -8,6 +8,7 @@ import { Ionicons } from '@expo/vector-icons';
 import ConnexionScreen from '../features/auth/screens/ConnexionScreen';
 import InscriptionScreen from '../features/auth/screens/InscriptionScreen';
 import GroupeScreen from '../features/group/screens/GroupeScreen';
+import MenageScreen from '../features/chores/screens/MenageScreen';
 import { colors } from '../theme/colors';
 import { spacing } from '../theme/spacing';
 
@@ -75,7 +76,7 @@ function MainTabsNavigator() {
     >
       <Tab.Screen name="Accueil" component={EcranEnAttente} />
       <Tab.Screen name="Dépenses" component={EcranEnAttente} />
-      <Tab.Screen name="Ménage" component={EcranEnAttente} />
+      <Tab.Screen name="Ménage" component={MenageScreen} />
       <Tab.Screen name="Courses" component={EcranEnAttente} />
       <Tab.Screen name="Groupe" component={GroupeScreen} />
     </Tab.Navigator>

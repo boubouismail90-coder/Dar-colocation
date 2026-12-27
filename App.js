@@ -1,39 +1,88 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, View, StyleSheet } from 'react-native';
+import {
+  ActivityIndicator,
+  View,
+  Text,
+  TouchableOpacity,
+  StyleSheet,
+} from 'react-native';
 import { Provider } from 'react-redux';
 import { StatusBar } from 'expo-status-bar';
 import { store } from './src/store/store';
-import { chargerSlice } from './src/store/storage';
+import {
+  chargerSliceStrict,
+  chargerDonneesUtilisateur,
+  migrerDonneesGlobalesUtilisateur,
+} from './src/store/storage';
 import { hydraterAuth } from './src/features/auth/authSlice';
 import { hydraterGroup } from './src/features/group/groupSlice';
+import { hydraterChores } from './src/features/chores/choresSlice';
 import RootNavigator from './src/navigation/RootNavigator';
 import { colors } from './src/theme/colors';
 
 function AppContenu() {
   const [pret, setPret] = useState(false);
+  const [erreur, setErreur] = useState('');
+  const [tentative, setTentative] = useState(0);
 
   useEffect(() => {
     async function initialiserDonnees() {
-      const authSauvegarde = await chargerSlice('auth');
-      const groupSauvegarde = await chargerSlice('group');
+      try {
+        const authSauvegarde = await chargerSliceStrict('auth');
+        const utilisateurs = Array.isArray(authSauvegarde?.utilisateurs)
+          ? authSauvegarde.utilisateurs
+          : [];
+        // Les anciennes clés globales ont été créées avant l'isolation des
+        // comptes; elles appartiennent au premier compte enregistré.
+        const proprietaireMigration =
+          utilisateurs[0]?.id ?? authSauvegarde?.utilisateur?.id ?? null;
 
-      if (authSauvegarde) {
+        // La migration ne s'exécute qu'avec le compte propriétaire identifié.
+        // Les clés historiques restent intactes après leur copie.
+        await migrerDonneesGlobalesUtilisateur(proprietaireMigration);
+
+        const utilisateurActif = authSauvegarde?.utilisateur ?? null;
+        let groupSauvegarde = null;
+        let choresSauvegarde = [];
+        if (utilisateurActif?.id !== undefined && utilisateurActif?.id !== null) {
+          [groupSauvegarde, choresSauvegarde] = await Promise.all([
+            chargerDonneesUtilisateur(utilisateurActif.id, 'group'),
+            chargerDonneesUtilisateur(utilisateurActif.id, 'chores'),
+          ]);
+        }
+
         store.dispatch(hydraterAuth(authSauvegarde));
+        store.dispatch(hydraterGroup(groupSauvegarde ?? { groupe: null }));
+        store.dispatch(hydraterChores(choresSauvegarde ?? []));
+        setErreur('');
+        setPret(true);
+      } catch (erreurInitialisation) {
+        setErreur(
+          erreurInitialisation?.message ||
+            'Les données n’ont pas pu être chargées. Réessayez.'
+        );
       }
-      if (groupSauvegarde) {
-        store.dispatch(hydraterGroup(groupSauvegarde));
-      }
-
-      setPret(true);
     }
 
     initialiserDonnees();
-  }, []);
+  }, [tentative]);
 
   if (!pret) {
     return (
       <View style={styles.chargement}>
-        <ActivityIndicator size="large" color={colors.primary} />
+        {erreur ? (
+          <>
+            <Text style={styles.erreur}>{erreur}</Text>
+            <TouchableOpacity onPress={() => {
+              setErreur('');
+              setTentative((valeur) => valeur + 1);
+            }}>
+              <Text style={styles.reessayer}>Réessayer</Text>
+            </TouchableOpacity>
+          </>
+        ) : (
+          <ActivityIndicator size="large" color={colors.primary} />
+        )}
       </View>
     );
   }
@@ -56,5 +105,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.background,
+  },
+  erreur: {
+    color: colors.danger || '#C62828',
+    textAlign: 'center',
+    marginHorizontal: 24,
+    marginBottom: 16,
+  },
+  reessayer: {
+    color: colors.primary,
+    fontWeight: 'bold',
   },
 });

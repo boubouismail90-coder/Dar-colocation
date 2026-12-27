@@ -1,18 +1,35 @@
 import { configureStore } from '@reduxjs/toolkit';
 import authReducer from '../features/auth/authSlice';
 import groupReducer from '../features/group/groupSlice';
-import { sauvegarderSlice } from './storage';
+import choresReducer from '../features/chores/choresSlice';
+import {
+  sauvegarderSlice,
+  sauvegarderDonneesUtilisateur,
+} from './storage';
 
 export const store = configureStore({
   reducer: {
     auth: authReducer,
     group: groupReducer,
+    chores: choresReducer,
   },
 });
 
-// Sauvegarde automatique dans AsyncStorage à chaque modification du state
+// L'authentification garde sa clé historique. Les tranches personnelles sont
+// écrites sous l'identifiant du compte actif uniquement.
+let dernierUtilisateurId = store.getState().auth.utilisateur?.id ?? null;
+
 store.subscribe(() => {
   const state = store.getState();
   sauvegarderSlice('auth', state.auth);
-  sauvegarderSlice('group', state.group);
+
+  const utilisateurId = state.auth.utilisateur?.id ?? null;
+  if (utilisateurId !== dernierUtilisateurId) {
+    dernierUtilisateurId = utilisateurId;
+    return;
+  }
+  if (utilisateurId === null) return;
+
+  sauvegarderDonneesUtilisateur(utilisateurId, 'group', state.group);
+  sauvegarderDonneesUtilisateur(utilisateurId, 'chores', state.chores);
 });
