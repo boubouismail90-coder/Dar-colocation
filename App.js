@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, View, StyleSheet } from 'react-native';
 import { Provider } from 'react-redux';
+import { useSelector } from 'react-redux';
 import { StatusBar } from 'expo-status-bar';
 import { store } from './src/store/store';
 import { chargerSlice } from './src/store/storage';
@@ -10,9 +11,11 @@ import { hydraterExpenses } from './src/features/expenses/expensesSlice';
 import { hydraterPlanning } from './src/features/home/planningSlice';
 import RootNavigator from './src/navigation/RootNavigator';
 import { colors } from './src/theme/colors';
+import { enregistrerAppareilPourNotifications } from './src/services/notificationsApi';
 
 function AppContenu() {
   const [pret, setPret] = useState(false);
+  const token = useSelector((state) => state.auth.token);
 
   useEffect(() => {
     async function initialiserDonnees() {
@@ -39,6 +42,13 @@ function AppContenu() {
 
     initialiserDonnees();
   }, []);
+
+  useEffect(() => {
+    if (!pret || !token) return;
+    enregistrerAppareilPourNotifications(token).catch((error) => {
+      console.warn('Inscription aux notifications du groupe impossible :', error.message);
+    });
+  }, [pret, token]);
 
   if (!pret) {
     return (

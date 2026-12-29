@@ -3,6 +3,40 @@ const enCentimes = (valeur) => {
   return Number.isFinite(montant) ? Math.round(montant * 100) : 0;
 };
 
+export function calculerPartsDepense(depense, membres = []) {
+  const montantOriginal = Number(depense?.montant);
+  const tauxChange = Number(depense?.tauxChange);
+  const montantMAD = depense?.montantMAD != null && Number.isFinite(Number(depense.montantMAD))
+    ? Number(depense.montantMAD)
+    : depense?.devise === 'MAD'
+      ? montantOriginal
+      : depense?.devise !== 'MAD' && Number.isFinite(tauxChange) && tauxChange > 0
+        ? montantOriginal * tauxChange
+        : NaN;
+  if (!Number.isFinite(montantMAD) || montantMAD <= 0) return [];
+
+  const membresValides = Array.isArray(membres)
+    ? membres.filter((membre) => membre?.id != null)
+    : [];
+  const membresParId = new Map(membresValides.map((membre) => [String(membre.id), membre]));
+  const participants = Array.isArray(depense.participantsIds)
+    ? depense.participantsIds
+      .map((id) => membresParId.get(String(id)))
+      .filter(Boolean)
+    : membresValides;
+  const uniques = [...new Map(participants.map((membre) => [String(membre.id), membre])).values()];
+  if (uniques.length === 0) return [];
+
+  const totalCentimes = enCentimes(montantMAD);
+  const partBase = Math.floor(totalCentimes / uniques.length);
+  const reste = totalCentimes % uniques.length;
+  return uniques.map((membre, index) => ({
+    id: membre.id,
+    nom: membre.nom || 'Colocataire',
+    montant: (partBase + (index < reste ? 1 : 0)) / 100,
+  }));
+}
+
 /**
  * Calcule les soldes nets en MAD. Un solde positif signifie que le membre
  * a avancé plus que sa part et doit recevoir de l'argent.

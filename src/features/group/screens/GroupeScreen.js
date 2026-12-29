@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -11,8 +11,9 @@ import {
 } from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
 import { Ionicons } from '@expo/vector-icons';
-import { creerGroupe, ajouterMembre, supprimerMembre } from '../groupSlice';
+import { creerGroupe } from '../groupSlice';
 import { deconnecter } from '../../auth/authSlice';
+import { demanderApi } from '../../../services/apiClient';
 import { colors } from '../../../theme/colors';
 import { spacing } from '../../../theme/spacing';
 import { shadows } from '../../../theme/shadows';
@@ -23,13 +24,40 @@ export default function GroupeScreen() {
   const { width } = useWindowDimensions();
   const estDesktop = width >= spacing.desktopBreakpoint;
   const utilisateur = useSelector((state) => state.auth.utilisateur);
+  const authToken = useSelector((state) => state.auth.token);
   const groupe = useSelector((state) => state.group.groupe);
 
   const [nomGroupe, setNomGroupe] = useState('');
-  const [nomMembre, setNomMembre] = useState('');
+  const [emailMembre, setEmailMembre] = useState('');
   const [erreur, setErreur] = useState('');
+  const [chargement, setChargement] = useState(false);
+  const nomGroupeLocal = groupe?.nom;
 
-  const handleCreerGroupe = () => {
+  useEffect(() => {
+    if (!authToken || !utilisateur?.id) return undefined;
+    let actif = true;
+    async function synchroniserGroupe() {
+      try {
+        const distant = await demanderApi('/groups/current', { token: authToken });
+        if (distant.groupe) {
+          if (actif) dispatch(creerGroupe(distant.groupe));
+        } else if (nomGroupeLocal) {
+          const cree = await demanderApi('/groups', {
+            token: authToken,
+            method: 'POST',
+            body: { nom: nomGroupeLocal },
+          });
+          if (actif) dispatch(creerGroupe(cree.groupe));
+        }
+      } catch (erreurSync) {
+        if (actif) setErreur(erreurSync.message || 'Impossible de synchroniser la colocation.');
+      }
+    }
+    synchroniserGroupe();
+    return () => { actif = false; };
+  }, [authToken, dispatch, nomGroupeLocal, utilisateur?.id]);
+
+  const handleCreerGroupe = async () => {
     const nomPropre = nomGroupe.trim();
     if (!nomPropre) {
       setErreur('Veuillez entrer un nom de colocation.');
@@ -37,43 +65,45 @@ export default function GroupeScreen() {
     }
 
     setErreur('');
-    dispatch(
-      creerGroupe({
-        id: Date.now().toString(),
-        nom: nomPropre,
-        membres: utilisateur
-          ? [{ id: utilisateur.id, nom: utilisateur.nom }]
-          : [],
-      })
-    );
-    setNomGroupe('');
+    setChargement(true);
+    try {
+      const resultat = await demanderApi('/groups', {
+        token: authToken,
+        method: 'POST',
+        body: { nom: nomPropre },
+      });
+      dispatch(creerGroupe(resultat.groupe));
+      setNomGroupe('');
+    } catch (erreurCreation) {
+      setErreur(erreurCreation.message || 'Impossible de créer le groupe.');
+    } finally {
+      setChargement(false);
+    }
   };
 
-  const handleAjouterMembre = () => {
-    const nomPropre = nomMembre.trim();
-    if (!nomPropre) {
-      setErreur('Veuillez entrer le nom du colocataire.');
-      return;
-    }
-
-    const existe = groupe?.membres?.some(
-      (m) => m.nom.toLowerCase() === nomPropre.toLowerCase()
-    );
-    if (existe) {
-      setErreur('Ce colocataire est déjà dans le groupe.');
+  const handleAjouterMembre = async () => {
+    const emailPropre = emailMembre.trim().toLowerCase();
+    if (!emailPropre) {
+      setErreur('Entrez l’e-mail d’un compte déjà inscrit dans l’application.');
       return;
     }
 
     setErreur('');
-    dispatch(
-      ajouterMembre({
-        id: Date.now().toString(),
-        nom: nomPropre,
-      })
-    );
-    setNomMembre('');
+    setChargement(true);
+    try {
+      const resultat = await demanderApi('/groups/current/members', {
+        token: authToken,
+        method: 'POST',
+        body: { email: emailPropre },
+      });
+      dispatch(creerGroupe({ ...groupe, membres: resultat.membres }));
+      setEmailMembre('');
+    } catch (erreurAjout) {
+      setErreur(erreurAjout.message || 'Impossible d’ajouter ce membre.');
+    } finally {
+      setChargement(false);
+    }
   };
-
   const handleSupprimerMembre = (id, nom) => {
     Alert.alert(
       'Supprimer',
@@ -83,7 +113,17 @@ export default function GroupeScreen() {
         {
           text: 'Supprimer',
           style: 'destructive',
-          onPress: () => dispatch(supprimerMembre(id)),
+          onPress: async () => {
+            try {
+              const resultat = await demanderApi(`/groups/current/members/${encodeURIComponent(String(id))}`, {
+                token: authToken,
+                method: 'DELETE',
+              });
+              dispatch(creerGroupe({ ...groupe, membres: resultat.membres }));
+            } catch (erreurSuppression) {
+              setErreur(erreurSuppression.message || 'Impossible de retirer ce membre.');
+            }
+          },
         },
       ]
     );
@@ -159,12 +199,15 @@ export default function GroupeScreen() {
               <View style={styles.rowInput}>
                 <TextInput
                   style={[styles.input, styles.inputFlex]}
-                  placeholder="Nom du colocataire"
+                  placeholder="E-mail du membre (compte inscrit)"
                   placeholderTextColor={colors.textMuted}
-                  value={nomMembre}
-                  onChangeText={setNomMembre}
+                  value={emailMembre}
+                  onChangeText={setEmailMembre}
+                  keyboardType="email-address"
+                  autoCapitalize="none"
                   returnKeyType="done"
                   onSubmitEditing={handleAjouterMembre}
+                  editable={!chargement}
                 />
                 <TouchableOpacity
                   accessibilityRole="button"
@@ -208,15 +251,17 @@ export default function GroupeScreen() {
                     </View>
                     <Text style={styles.membreNom} numberOfLines={1}>{item.nom}</Text>
                   </View>
-                  <TouchableOpacity
-                    accessibilityRole="button"
-                    accessibilityLabel={`Retirer ${item.nom}`}
-                    style={styles.boutonSupprimer}
-                    onPress={() => handleSupprimerMembre(item.id, item.nom)}
-                    hitSlop={spacing.sm}
-                  >
-                    <Ionicons name="trash-outline" size={16} color={colors.danger} />
-                  </TouchableOpacity>
+                  {String(item.id) !== String(groupe.proprietaireId) ? (
+                    <TouchableOpacity
+                      accessibilityRole="button"
+                      accessibilityLabel={`Retirer ${item.nom}`}
+                      style={styles.boutonSupprimer}
+                      onPress={() => handleSupprimerMembre(item.id, item.nom)}
+                      hitSlop={spacing.sm}
+                    >
+                      <Ionicons name="trash-outline" size={16} color={colors.danger} />
+                    </TouchableOpacity>
+                  ) : null}
                 </View>
               )}
             />

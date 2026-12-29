@@ -26,16 +26,22 @@ export default function CoursesScreen({ navigation }) {
   const ajouterArticle = () => {
     const nom = article.trim();
     if (!nom) return;
-    setArticles((actuels) => [...actuels, { id: `${Date.now()}`, nom, quantite: quantite.trim(), coche: false }]);
+    setArticles((actuels) => [...actuels, { id: `${Date.now()}`, nom, quantite: quantite.trim(), montant: '', coche: false }]);
     setArticle('');
     setQuantite('');
   };
   const basculerArticle = (id) => setArticles((actuels) => actuels.map((item) => item.id === id ? { ...item, coche: !item.coche } : item));
+  const changerMontant = (id, valeur) => {
+    const montant = valeur.replace(/[^\d,.]/g, '').replace(',', '.');
+    setArticles((actuels) => actuels.map((item) => item.id === id ? { ...item, montant } : item));
+  };
   const enregistrerDepense = (item) => navigation?.navigate('Dépenses', {
     screen: 'AjouterDepense',
     params: {
       prefill: {
         titre: item.nom,
+        montant: item.montant.trim() ? Number(item.montant.replace(',', '.')) : null,
+        devise: 'MAD',
         description: item.quantite ? `Quantité achetée : ${item.quantite}` : '',
       },
     },
@@ -127,15 +133,26 @@ export default function CoursesScreen({ navigation }) {
                     </View>
                   </TouchableOpacity>
                   {item.coche ? (
-                    <TouchableOpacity
-                      style={styles.expenseButton}
-                      onPress={() => enregistrerDepense(item)}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Enregistrer le prix de ${item.nom} et la personne qui a payé`}
-                    >
-                      <Ionicons name="receipt-outline" size={15} color={colors.info} />
-                      <Text style={styles.expenseButtonText}>Ajouter la dépense</Text>
-                    </TouchableOpacity>
+                    <View style={styles.expenseActions}>
+                      <TextInput
+                        style={styles.priceInput}
+                        value={item.montant}
+                        onChangeText={(value) => changerMontant(item.id, value)}
+                        placeholder="Prix (MAD)"
+                        placeholderTextColor={colors.textMuted}
+                        keyboardType="decimal-pad"
+                        accessibilityLabel={`Prix de ${item.nom} en dirhams`}
+                      />
+                      <TouchableOpacity
+                        style={styles.expenseButton}
+                        onPress={() => enregistrerDepense(item)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Ajouter ${item.nom} comme dépense`}
+                      >
+                        <Ionicons name="receipt-outline" size={15} color={colors.info} />
+                        <Text style={styles.expenseButtonText}>Ajouter la dépense</Text>
+                      </TouchableOpacity>
+                    </View>
                   ) : null}
                 </View>
               ))}
@@ -261,7 +278,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     ...shadows.card,
   },
-  item: { minHeight: 54, flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' },
+  item: { minHeight: 54, flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', paddingVertical: 6 },
   itemBorder: { borderTopWidth: 1, borderTopColor: colors.border },
   itemToggle: { flex: 1, minWidth: 130, minHeight: 54, flexDirection: 'row', alignItems: 'center' },
   checkbox: {
@@ -278,6 +295,8 @@ const styles = StyleSheet.create({
   itemCopy: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   itemText: { flex: 1, color: colors.text, fontSize: 14, fontWeight: '500' },
   quantityText: { color: colors.info, fontSize: 12, fontWeight: '600' },
+  expenseActions: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginLeft: 32 },
+  priceInput: { width: 100, minHeight: 36, borderWidth: 1, borderColor: colors.border, borderRadius: 8, paddingHorizontal: 8, color: colors.text, fontSize: 12 },
   expenseButton: { minHeight: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 8, borderRadius: 8, backgroundColor: colors.infoSoft },
   expenseButtonText: { color: colors.info, fontSize: 11, fontWeight: '600' },
   itemDone: { color: colors.textMuted, textDecorationLine: 'line-through' },

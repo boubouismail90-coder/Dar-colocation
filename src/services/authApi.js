@@ -1,4 +1,10 @@
-const API_URL = (process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3000').replace(/\/$/, '');
+import { Platform } from 'react-native';
+
+const API_URL = (
+  Platform.OS === 'web'
+    ? 'http://localhost:3000'
+    : process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3000'
+).replace(/\/$/, '');
 
 async function demander(route, payload) {
   let response;

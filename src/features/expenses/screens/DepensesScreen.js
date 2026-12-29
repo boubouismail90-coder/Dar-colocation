@@ -13,8 +13,14 @@ import {
 import { useDispatch, useSelector } from 'react-redux';
 import { Ionicons } from '@expo/vector-icons';
 import { supprimerDepense } from '../expensesSlice';
-import { calculerRemboursements, calculerSoldes } from '../utils/calculSoldes';
+import {
+  calculerPartsDepense,
+  calculerRemboursements,
+  calculerSoldes,
+} from '../utils/calculSoldes';
 import { trouverCategorie } from '../categories';
+import { annulerRappelEcheance } from '../services/rappelsService';
+import { retirerRappelGroupe } from '../../../services/notificationsApi';
 import { colors } from '../../../theme/colors';
 import { spacing } from '../../../theme/spacing';
 import { shadows } from '../../../theme/shadows';
@@ -68,6 +74,7 @@ export default function DepensesScreen({ navigation }) {
     (state) => state.expenses?.depenses ?? DEPENSES_VIDES
   );
   const groupe = useSelector((state) => state.group?.groupe);
+  const authToken = useSelector((state) => state.auth.token);
   const membres = useSelector(
     (state) => state.group.groupe?.membres ?? MEMBRES_VIDES
   );
@@ -112,8 +119,12 @@ export default function DepensesScreen({ navigation }) {
   const categoriesPresentes = [...new Set(depenses.map((d) => d.categorie).filter(Boolean))];
   const categoriesFiltre = ['Toutes', ...categoriesPresentes];
 
-  const confirmerSuppression = () => {
+  const confirmerSuppression = async () => {
     if (depenseASupprimer) {
+      await annulerRappelEcheance(depenseASupprimer.rappelNotificationId);
+      await retirerRappelGroupe(authToken, depenseASupprimer.id).catch((error) => {
+        console.warn('Suppression du rappel distant impossible :', error.message);
+      });
       dispatch(supprimerDepense(depenseASupprimer.id));
     }
     setDepenseASupprimer(null);
@@ -122,6 +133,7 @@ export default function DepensesScreen({ navigation }) {
   const renderDepense = ({ item }) => {
     const categorie = trouverCategorie(item.categorie);
     const nom = item.titre || item.description || 'Dépense';
+    const partsParticipants = calculerPartsDepense(item, membres);
     return (
       <View style={styles.depenseCard}>
         <View style={[styles.categoryIcon, { backgroundColor: categorie.fond }]}>
@@ -136,16 +148,27 @@ export default function DepensesScreen({ navigation }) {
               {item.description}
             </Text>
           ) : null}
+          {item.articles?.length ? (
+            <Text style={styles.depenseDescription} numberOfLines={1}>
+              {item.articles
+                .map((article) => `${article.nom} (${formatMontant(article.prix, item.devise)})`)
+                .join(' · ')}
+            </Text>
+          ) : null}
           <Text style={styles.depenseMeta} numberOfLines={1}>
             {item.categorie} · {item.payeurNom || 'Colocataire'} ·{' '}
             {formatDate(item.date || item.dateISO)}
           </Text>
-          {Array.isArray(item.participantsIds) ? (
+          {item.dateEcheance ? (
             <Text style={styles.participantMeta}>
-              {item.participantsIds.length} participant
-              {item.participantsIds.length > 1 ? 's' : ''}
+              Échéance : {formatDate(item.dateEcheance)}
             </Text>
           ) : null}
+          <Text style={styles.participantMeta}>
+            Parts ({partsParticipants.length}) : {partsParticipants.length
+              ? partsParticipants.map((part) => `${part.nom} (${formatMontant(part.montant)})`).join(', ')
+              : 'Aucun participant'}
+          </Text>
         </View>
         <View style={styles.amountColumn}>
           <Text style={styles.depenseAmount}>{formatMontant(item.montant, item.devise)}</Text>
@@ -471,7 +494,7 @@ export default function DepensesScreen({ navigation }) {
               <View style={styles.emptyIcon}>
                 <Ionicons name="receipt-outline" size={24} color={colors.primary} />
               </View>
-              <Text style={styles.emptyTitle}>Aucune dépense pour le moment</Text>
+              <Text style={styles.emptyTitle}>Commencez à suivre les dépenses du groupe</Text>
               <Text style={styles.emptyCopy}>
                 Ajoute une dépense pour commencer à suivre les comptes de la colocation.
               </Text>

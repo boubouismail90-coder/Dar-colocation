@@ -170,15 +170,27 @@ export default function AccueilScreen({ navigation }) {
                 : 'Commencez à suivre les dépenses du groupe'}
             </Text>
 
-            <TouchableOpacity
-              accessibilityRole="button"
-              style={styles.heroButton}
-              onPress={() => navigation.navigate('Dépenses')}
-              activeOpacity={0.86}
-            >
-              <Text style={styles.heroButtonText}>Voir les dépenses</Text>
-              <Ionicons name="arrow-forward" size={17} color={colors.primary} />
-            </TouchableOpacity>
+            <View style={styles.heroActions}>
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel="Ajouter une dépense"
+                style={styles.heroButton}
+                onPress={() => navigation.navigate('Dépenses', { screen: 'AjouterDepense' })}
+                activeOpacity={0.86}
+              >
+                <Ionicons name="add" size={18} color={colors.primary} />
+                <Text style={styles.heroButtonText}>Ajouter une dépense</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                accessibilityRole="button"
+                style={styles.heroButton}
+                onPress={() => navigation.navigate('Dépenses')}
+                activeOpacity={0.86}
+              >
+                <Text style={styles.heroButtonText}>Voir les dépenses</Text>
+                <Ionicons name="arrow-forward" size={17} color={colors.primary} />
+              </TouchableOpacity>
+            </View>
           </View>
         </View>
 
@@ -457,6 +469,7 @@ const styles = StyleSheet.create({
     maxWidth: '66%',
   },
   heroHintDesktop: { fontSize: 16, lineHeight: 22, maxWidth: '100%' },
+  heroActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 18 },
   heroButton: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -466,7 +479,6 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     paddingVertical: 12,
     paddingHorizontal: 18,
-    marginTop: 18,
   },
   heroButtonText: { color: colors.primary, fontSize: 15, fontWeight: '700' },
 

@@ -11,6 +11,7 @@ function normaliserDepense(depense) {
   const montant = Number(depense.montant);
   const devise = String(depense.devise || 'MAD').trim().toUpperCase();
   const date = depense.date ?? depense.dateISO ?? new Date().toISOString();
+  const dateEcheance = depense.dateEcheance ?? null;
   const payeurId = convertirIdentifiant(depense.payeurId);
   const id = convertirIdentifiant(depense.id);
   const participantsIds = Array.isArray(depense.participantsIds)
@@ -34,6 +35,20 @@ function normaliserDepense(depense) {
   const montantMAD = Number(depense.montantMAD);
   const tauxChange = Number(depense.tauxChange);
   const montantArrondi = Math.round(montant * 100) / 100;
+  const articles = Array.isArray(depense.articles)
+    ? depense.articles
+      .map((article, index) => {
+        const nom = String(article?.nom ?? '').trim();
+        const prix = Number(article?.prix);
+        if (!nom || !Number.isFinite(prix) || prix <= 0) return null;
+        return {
+          id: convertirIdentifiant(article?.id) || `article-${index}`,
+          nom,
+          prix: Math.round(prix * 100) / 100,
+        };
+      })
+      .filter(Boolean)
+    : [];
   const categorie = String(depense.categorie || 'Autre').trim() || 'Autre';
   const payeurNom = String(depense.payeurNom || 'Colocataire').trim() || 'Colocataire';
 
@@ -47,8 +62,15 @@ function normaliserDepense(depense) {
     // null marque les anciennes dépenses, partagées avec tous les membres.
     participantsIds,
     date: new Date(date).toISOString(),
+    dateEcheance: dateEcheance && !Number.isNaN(new Date(dateEcheance).getTime())
+      ? new Date(dateEcheance).toISOString()
+      : null,
+    rappelNotificationId: depense.rappelNotificationId
+      ? String(depense.rappelNotificationId)
+      : null,
     categorie,
     description: String(depense.description || '').trim(),
+    articles,
     // MAD est la devise de calcul du groupe : une dépense MAD reste inchangée.
     // Une dépense en devise étrangère conserve son taux et son total calculé en MAD.
     montantMAD: devise === 'MAD'

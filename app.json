@@ -24,7 +24,8 @@
       "themeColor": "#2563EB"
     },
     "plugins": [
-      "expo-sqlite"
+      "expo-sqlite",
+      "expo-notifications"
     ]
   }
 }

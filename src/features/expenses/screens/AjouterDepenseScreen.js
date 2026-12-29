@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   KeyboardAvoidingView,
   Linking,
   Platform,
@@ -17,6 +18,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { ajouterDepense, modifierDepense } from '../expensesSlice';
 import { CATEGORIES } from '../categories';
 import { obtenirTauxChangeDetaille } from '../services/exchangeRateService';
+import { programmerRappelEcheance } from '../services/rappelsService';
+import { notifierDepenseAuGroupe } from '../../../services/notificationsApi';
 import { colors } from '../../../theme/colors';
 import { spacing } from '../../../theme/spacing';
 import { shadows } from '../../../theme/shadows';
@@ -57,6 +60,7 @@ export default function AjouterDepenseScreen({ navigation, route }) {
   const membres = useSelector(
     (state) => state.group.groupe?.membres ?? MEMBRES_VIDES
   );
+  const authToken = useSelector((state) => state.auth.token);
   const depenseInitiale = route?.params?.depense ?? null;
   const prefill = route?.params?.prefill ?? null;
   const modeEdition = Boolean(depenseInitiale);
@@ -65,10 +69,26 @@ export default function AjouterDepenseScreen({ navigation, route }) {
 
   const [titre, setTitre] = useState(depenseInitiale?.titre ?? prefill?.titre ?? '');
   const [description, setDescription] = useState(depenseInitiale?.description ?? prefill?.description ?? '');
-  const [montant, setMontant] = useState(
-    depenseInitiale?.montant != null ? String(depenseInitiale.montant) : ''
-  );
-  const [devise, setDevise] = useState(depenseInitiale?.devise ?? 'MAD');
+  const [articles, setArticles] = useState(() => {
+    if (Array.isArray(depenseInitiale?.articles) && depenseInitiale.articles.length > 0) {
+      return depenseInitiale.articles.map((article, index) => ({
+        id: String(article.id ?? `article-${index}`),
+        nom: String(article.nom ?? ''),
+        prix: String(article.prix ?? ''),
+      }));
+    }
+    const prixInitial = depenseInitiale?.montant ?? prefill?.montant;
+    return [{
+      id: 'article-0',
+      nom: String(depenseInitiale?.titre ?? prefill?.titre ?? ''),
+      prix: prixInitial != null ? String(prixInitial) : '',
+    }];
+  });
+  const montantNombre = Math.round(articles.reduce((total, article) => {
+    const prix = Number(String(article.prix).replace(',', '.'));
+    return total + (Number.isFinite(prix) && prix > 0 ? prix : 0);
+  }, 0) * 100) / 100;
+  const [devise, setDevise] = useState(depenseInitiale?.devise ?? prefill?.devise ?? 'MAD');
   const [categorie, setCategorie] = useState(() => {
     const initiale = depenseInitiale?.categorie;
     return CATEGORIES.some((option) => option.nom === initiale)
@@ -77,6 +97,9 @@ export default function AjouterDepenseScreen({ navigation, route }) {
   });
   const [dateTexte, setDateTexte] = useState(() =>
     formaterDateSaisie(depenseInitiale?.date ?? new Date())
+  );
+  const [dateEcheanceTexte, setDateEcheanceTexte] = useState(() =>
+    depenseInitiale?.dateEcheance ? formaterDateSaisie(depenseInitiale.dateEcheance) : ''
   );
   const [payeurIdEnregistre, setPayeurId] = useState(
     String(depenseInitiale?.payeurId ?? membres[0]?.id ?? '')
@@ -99,17 +122,21 @@ export default function AjouterDepenseScreen({ navigation, route }) {
   const [erreurTaux, setErreurTaux] = useState('');
 
   useEffect(() => {
-    const montantNombre = Number(montant.replace(',', '.'));
-    if (!montant.trim() || !Number.isFinite(montantNombre) || montantNombre <= 0) {
+    if (montantNombre <= 0) {
       return undefined;
     }
 
     let actif = true;
+    const deviseConversion = devise === 'MAD' ? 'EUR' : 'MAD';
     const temporisateur = setTimeout(async () => {
       try {
-        const taux = await obtenirTauxChangeDetaille(devise, 'MAD');
+        const taux = await obtenirTauxChangeDetaille(devise, deviseConversion);
         if (actif) {
-          setConversion({ montantMAD: Math.round(montantNombre * taux.taux * 100) / 100, ...taux });
+          setConversion({
+            montantConverti: Math.round(montantNombre * taux.taux * 100) / 100,
+            deviseConversion,
+            ...taux,
+          });
           setErreurTaux('');
         }
       } catch (error) {
@@ -121,7 +148,7 @@ export default function AjouterDepenseScreen({ navigation, route }) {
       actif = false;
       clearTimeout(temporisateur);
     };
-  }, [devise, montant]);
+  }, [devise, montantNombre]);
 
   const basculerParticipant = (id) => {
     const identifiant = String(id);
@@ -131,12 +158,35 @@ export default function AjouterDepenseScreen({ navigation, route }) {
     setSelectionParticipants({ signature: signatureMembres, ids: nouvelleSelection });
   };
 
-  const changerMontant = (value) => {
+  const changerPrixArticle = (id, value) => {
     const nettoye = value.replace(/[^\d,.]/g, '').replace(',', '.');
     const [entier = '', decimal = ''] = nettoye.split('.');
-    setMontant(nettoye.includes('.') ? `${entier}.${decimal.slice(0, 2)}` : entier);
+    const prix = nettoye.includes('.') ? `${entier}.${decimal.slice(0, 2)}` : entier;
+    setArticles((actuels) => actuels.map((article) =>
+      article.id === id ? { ...article, prix } : article
+    ));
     setConversion(null);
     setErreurTaux('');
+  };
+
+  const changerNomArticle = (id, nom) => {
+    setArticles((actuels) => actuels.map((article) =>
+      article.id === id ? { ...article, nom } : article
+    ));
+  };
+
+  const ajouterArticle = () => {
+    setArticles((actuels) => [
+      ...actuels,
+      { id: `article-${Date.now()}-${actuels.length}`, nom: '', prix: '' },
+    ]);
+  };
+
+  const supprimerArticle = (id) => {
+    setArticles((actuels) => actuels.length > 1
+      ? actuels.filter((article) => article.id !== id)
+      : actuels.map((article) => article.id === id ? { ...article, nom: '', prix: '' } : article)
+    );
   };
 
   const changerDevise = (value) => {
@@ -147,10 +197,14 @@ export default function AjouterDepenseScreen({ navigation, route }) {
 
   const handleEnregistrer = async () => {
     const titrePropre = titre.trim();
-    const montantNombre = Number(montant.replace(',', '.'));
+    const articlesRenseignes = articles.filter((article) => article.nom.trim() || article.prix.trim());
+    const articlesInvalides = articlesRenseignes.some((article) => {
+      const prix = Number(article.prix.replace(',', '.'));
+      return !article.nom.trim() || !article.prix.trim() || !Number.isFinite(prix) || prix <= 0;
+    });
 
-    if (!titrePropre || !montant.trim() || !Number.isFinite(montantNombre)) {
-      setErreur('Veuillez renseigner un titre et un montant valide.');
+    if (!titrePropre || articlesRenseignes.length === 0 || articlesInvalides) {
+      setErreur('Renseignez le titre, puis le nom et le prix de chaque produit.');
       return;
     }
     if (montantNombre <= 0) {
@@ -161,6 +215,21 @@ export default function AjouterDepenseScreen({ navigation, route }) {
     if (!dateDepense) {
       setErreur('Renseignez une date valide au format JJ/MM/AAAA.');
       return;
+    }
+    const dateEcheance = dateEcheanceTexte.trim()
+      ? analyserDateSaisie(dateEcheanceTexte)
+      : null;
+    if (dateEcheanceTexte.trim() && !dateEcheance) {
+      setErreur('Renseignez une date limite valide au format JJ/MM/AAAA.');
+      return;
+    }
+    if (dateEcheance) {
+      const debutAujourdhui = new Date();
+      debutAujourdhui.setHours(0, 0, 0, 0);
+      if (dateEcheance < debutAujourdhui) {
+        setErreur('La date limite ne peut pas être dans le passé.');
+        return;
+      }
     }
     if (membres.length === 0) {
       setErreur('Crée une colocation et ajoute au moins un membre avant d’enregistrer une dépense.');
@@ -180,6 +249,19 @@ export default function AjouterDepenseScreen({ navigation, route }) {
     try {
       const detailTaux = await obtenirTauxChangeDetaille(devise, 'MAD');
       const montantMAD = Math.round(montantNombre * detailTaux.taux * 100) / 100;
+      const dateEcheanceProgramme = dateEcheance ? new Date(dateEcheance) : null;
+      dateEcheanceProgramme?.setHours(9, 0, 0, 0);
+      const dateEcheanceISO = dateEcheanceProgramme?.toISOString() ?? null;
+      let rappelNotificationId = null;
+      try {
+        rappelNotificationId = await programmerRappelEcheance({
+          ancienneNotificationId: depenseInitiale?.rappelNotificationId,
+          titre: titrePropre,
+          dateEcheance: dateEcheanceISO,
+        });
+      } catch (erreurNotification) {
+        console.warn('Rappel de facture non planifié :', erreurNotification);
+      }
       const payeur = membres.find(
         (membre) => String(membre.id) === String(payeurId)
       );
@@ -190,6 +272,11 @@ export default function AjouterDepenseScreen({ navigation, route }) {
         montant: montantNombre,
         devise,
         montantMAD,
+        articles: articlesRenseignes.map((article) => ({
+          id: article.id,
+          nom: article.nom.trim(),
+          prix: Math.round(Number(article.prix.replace(',', '.')) * 100) / 100,
+        })),
         tauxChange: detailTaux.taux,
         tauxSource: detailTaux.source,
         tauxDate: detailTaux.dateMiseAJour,
@@ -199,9 +286,21 @@ export default function AjouterDepenseScreen({ navigation, route }) {
         payeurNom: payeur?.nom ?? 'Colocation',
         participantsIds,
         date: dateDepense.toISOString(),
+        dateEcheance: dateEcheanceISO,
+        rappelNotificationId,
         description: description.trim(),
       };
       dispatch(modeEdition ? modifierDepense(donnees) : ajouterDepense(donnees));
+      let messageNotification = '';
+      try {
+        const resultatNotification = await notifierDepenseAuGroupe(authToken, donnees);
+        messageNotification = resultatNotification.notificationsEnvoyees
+          ? 'Une notification a été envoyée aux membres qui ont activé les notifications.'
+          : 'Dépense enregistrée. Aucun appareil du groupe n’est encore inscrit aux notifications push.';
+      } catch (erreurNotification) {
+        messageNotification = `Dépense enregistrée, mais la notification du groupe a échoué : ${erreurNotification.message}`;
+      }
+      if (messageNotification) Alert.alert('Dépense enregistrée', messageNotification);
       navigation?.goBack();
     } catch (error) {
       setErreur(error.message || 'Impossible de récupérer le taux de change.');
@@ -323,19 +422,75 @@ export default function AjouterDepenseScreen({ navigation, route }) {
                   keyboardType="numbers-and-punctuation"
                 />
               </View>
+              <Text style={styles.label}>Date limite de paiement (facultative)</Text>
+              <View style={styles.dateRow}>
+                <View style={styles.dateIconBox}>
+                  <Ionicons name="alarm-outline" size={17} color={colors.textMuted} />
+                </View>
+                <TextInput
+                  style={[styles.input, styles.dateInput]}
+                  placeholder="JJ/MM/AAAA"
+                  placeholderTextColor={colors.textMuted}
+                  accessibilityLabel="Date limite de paiement"
+                  value={dateEcheanceTexte}
+                  onChangeText={setDateEcheanceTexte}
+                  maxLength={10}
+                  keyboardType="numbers-and-punctuation"
+                />
+              </View>
+              <Text style={styles.helper}>Un rappel sera envoyé sur ce téléphone à 9 h le jour choisi.</Text>
             </View>
 
             <View style={[styles.column, estDesktop && styles.columnDesktop]}>
               <Text style={[styles.sectionLabel, estDesktop && styles.sectionLabelFirst]}>Montant</Text>
+              <Text style={styles.helper}>Ajoute chaque article ou facture avec son montant en {devise}.</Text>
+              {articles.map((article, index) => (
+                <View key={article.id} style={styles.articleRow}>
+                  <View style={styles.articleFields}>
+                    <TextInput
+                      style={[styles.input, styles.articleNameInput]}
+                      placeholder={`Article ou facture ${index + 1}`}
+                      placeholderTextColor={colors.textMuted}
+                      accessibilityLabel={`Nom du produit ${index + 1}`}
+                      value={article.nom}
+                      onChangeText={(value) => changerNomArticle(article.id, value)}
+                      maxLength={60}
+                    />
+                    <TextInput
+                      style={[styles.input, styles.articlePriceInput]}
+                      placeholder="Prix"
+                      placeholderTextColor={colors.textMuted}
+                      accessibilityLabel={`Prix du produit ${index + 1} en ${devise}`}
+                      value={article.prix}
+                      onChangeText={(value) => changerPrixArticle(article.id, value)}
+                      keyboardType="decimal-pad"
+                    />
+                  </View>
+                  <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel={`Supprimer le produit ${index + 1}`}
+                    style={styles.removeArticleButton}
+                    onPress={() => supprimerArticle(article.id)}
+                  >
+                    <Ionicons name="trash-outline" size={17} color={colors.danger} />
+                  </TouchableOpacity>
+                </View>
+              ))}
+              <TouchableOpacity
+                accessibilityRole="button"
+                style={styles.addArticleButton}
+                onPress={ajouterArticle}
+              >
+                <Ionicons name="add-circle-outline" size={18} color={colors.primary} />
+                <Text style={styles.addArticleText}>Ajouter un produit</Text>
+              </TouchableOpacity>
+              <View style={styles.totalBox}>
+                <Text style={styles.totalLabel}>Montant total</Text>
+                <Text style={styles.totalAmount}>
+                  {new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(montantNombre)} {devise}
+                </Text>
+              </View>
               <View style={styles.amountRow}>
-                <TextInput
-                  style={[styles.input, styles.amountInput]}
-                  placeholder="0,00"
-                  placeholderTextColor={colors.textMuted}
-                  value={montant}
-                  onChangeText={changerMontant}
-                  keyboardType="decimal-pad"
-                />
                 <View style={styles.currencyOptions}>
                   {DEVISES.map((option) => (
                     <TouchableOpacity
@@ -370,7 +525,7 @@ export default function AjouterDepenseScreen({ navigation, route }) {
                   </View>
                   <View style={styles.conversionCopy}>
                     <Text style={styles.conversionAmount}>
-                      {new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(conversion.montantMAD)} MAD
+                      {new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(conversion.montantConverti)} {conversion.deviseConversion}
                     </Text>
                     {conversion.estime ? (
                       <Text style={styles.conversionInfo}>
@@ -576,8 +731,41 @@ const styles = StyleSheet.create({
     minHeight: 46,
   },
   descriptionInput: { minHeight: 84 },
-  amountRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.sm },
-  amountInput: { flex: 1, minWidth: 0, marginBottom: 0, fontSize: 16, fontWeight: '700' },
+  amountRow: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.sm },
+  articleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  articleFields: { flex: 1, flexDirection: 'row', gap: spacing.sm, minWidth: 0 },
+  articleNameInput: { flex: 1, minWidth: 0, marginBottom: spacing.sm },
+  articlePriceInput: { width: 100, marginBottom: spacing.sm },
+  removeArticleButton: {
+    width: 40,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing.sm,
+    borderRadius: spacing.radiusMd,
+    backgroundColor: colors.dangerSoft,
+  },
+  addArticleButton: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingVertical: 8,
+    marginBottom: spacing.sm,
+  },
+  addArticleText: { color: colors.primary, fontSize: 13, fontWeight: '700' },
+  totalBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: colors.primarySoft,
+    borderRadius: spacing.radiusMd,
+    paddingHorizontal: 14,
+    paddingVertical: 13,
+    marginBottom: spacing.sm,
+  },
+  totalLabel: { color: colors.text, fontSize: 14, fontWeight: '700' },
+  totalAmount: { color: colors.primary, fontSize: 17, fontWeight: '800' },
   currencyOptions: {
     flexDirection: 'row',
     backgroundColor: colors.surfaceAlt,
