@@ -28,6 +28,7 @@ import { typography } from '../../../theme/typography';
 const DEVISES = ['MAD', 'EUR'];
 const MEMBRES_VIDES = [];
 
+// Formate une date pour l'afficher et la saisir au format JJ/MM/AAAA.
 const formaterDateSaisie = (valeur) => {
   const date = new Date(valeur);
   if (Number.isNaN(date.getTime())) return '';
@@ -36,6 +37,7 @@ const formaterDateSaisie = (valeur) => {
   return `${jour}/${mois}/${date.getFullYear()}`;
 };
 
+// Convertit une date saisie en objet Date et rejette les dates impossibles.
 const analyserDateSaisie = (texte) => {
   const resultat = /^(\d{1,2})[/\-.](\d{1,2})[/\-.](\d{4})$/.exec(String(texte).trim());
   if (!resultat) return null;
@@ -53,6 +55,7 @@ const analyserDateSaisie = (texte) => {
   return date;
 };
 
+// Affiche le formulaire pour créer une dépense ou modifier une dépense existante.
 export default function AjouterDepenseScreen({ navigation, route }) {
   const dispatch = useDispatch();
   const { width } = useWindowDimensions();
@@ -121,6 +124,7 @@ export default function AjouterDepenseScreen({ navigation, route }) {
   const [conversion, setConversion] = useState(null);
   const [erreurTaux, setErreurTaux] = useState('');
 
+  // Met à jour le montant converti quand le total ou la devise change.
   useEffect(() => {
     if (montantNombre <= 0) {
       return undefined;
@@ -150,6 +154,7 @@ export default function AjouterDepenseScreen({ navigation, route }) {
     };
   }, [devise, montantNombre]);
 
+  // Ajoute ou retire un membre de la liste des participants à la dépense.
   const basculerParticipant = (id) => {
     const identifiant = String(id);
     const nouvelleSelection = participantsIds.includes(identifiant)
@@ -158,6 +163,7 @@ export default function AjouterDepenseScreen({ navigation, route }) {
     setSelectionParticipants({ signature: signatureMembres, ids: nouvelleSelection });
   };
 
+  // Nettoie et enregistre le prix saisi pour un article, puis invalide la conversion précédente.
   const changerPrixArticle = (id, value) => {
     const nettoye = value.replace(/[^\d,.]/g, '').replace(',', '.');
     const [entier = '', decimal = ''] = nettoye.split('.');
@@ -169,12 +175,14 @@ export default function AjouterDepenseScreen({ navigation, route }) {
     setErreurTaux('');
   };
 
+  // Met à jour le nom de l'article correspondant dans le formulaire.
   const changerNomArticle = (id, nom) => {
     setArticles((actuels) => actuels.map((article) =>
       article.id === id ? { ...article, nom } : article
     ));
   };
 
+  // Ajoute une ligne vide pour saisir un article supplémentaire.
   const ajouterArticle = () => {
     setArticles((actuels) => [
       ...actuels,
@@ -182,6 +190,7 @@ export default function AjouterDepenseScreen({ navigation, route }) {
     ]);
   };
 
+  // Supprime une ligne d'article, tout en gardant une ligne vide si c'est la dernière.
   const supprimerArticle = (id) => {
     setArticles((actuels) => actuels.length > 1
       ? actuels.filter((article) => article.id !== id)
@@ -189,12 +198,14 @@ export default function AjouterDepenseScreen({ navigation, route }) {
     );
   };
 
+  // Change la devise et efface les résultats ou erreurs de conversion précédents.
   const changerDevise = (value) => {
     setDevise(value);
     setConversion(null);
     setErreurTaux('');
   };
 
+  // Valide le formulaire, calcule les montants, enregistre la dépense et avertit le groupe.
   const handleEnregistrer = async () => {
     const titrePropre = titre.trim();
     const articlesRenseignes = articles.filter((article) => article.nom.trim() || article.prix.trim());
