@@ -28,6 +28,12 @@ import { typography } from '../../../theme/typography';
 const DEVISES = ['MAD', 'EUR'];
 const MEMBRES_VIDES = [];
 
+const formaterMontant = (montant) =>
+  new Intl.NumberFormat('fr-FR', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(montant);
+
 // Formate une date pour l'afficher et la saisir au format JJ/MM/AAAA.
 const formaterDateSaisie = (valeur) => {
   const date = new Date(valeur);
@@ -55,14 +61,72 @@ const analyserDateSaisie = (texte) => {
   return date;
 };
 
+// Vérifie les champs du formulaire et renvoie les dates prêtes à enregistrer.
+const validerFormulaire = ({
+  titre,
+  articles,
+  montant,
+  dateTexte,
+  dateEcheanceTexte,
+  membres,
+  payeurId,
+  participantsIds,
+}) => {
+  const titrePropre = titre.trim();
+  const articlesRenseignes = articles.filter((article) =>
+    article.nom.trim() || article.prix.trim()
+  );
+  const articleInvalide = articlesRenseignes.some((article) => {
+    const prix = Number(article.prix.replace(',', '.'));
+    return !article.nom.trim() || !article.prix.trim() || !Number.isFinite(prix) || prix <= 0;
+  });
+
+  if (!titrePropre || articlesRenseignes.length === 0 || articleInvalide) {
+    return { erreur: 'Renseignez le titre, puis le nom et le prix de chaque produit.' };
+  }
+  if (montant <= 0) return { erreur: 'Le montant doit être supérieur à zéro.' };
+
+  const dateDepense = analyserDateSaisie(dateTexte);
+  if (!dateDepense) {
+    return { erreur: 'Renseignez une date valide au format JJ/MM/AAAA.' };
+  }
+
+  const dateEcheance = dateEcheanceTexte.trim()
+    ? analyserDateSaisie(dateEcheanceTexte)
+    : null;
+  if (dateEcheanceTexte.trim() && !dateEcheance) {
+    return { erreur: 'Renseignez une date limite valide au format JJ/MM/AAAA.' };
+  }
+  if (dateEcheance) {
+    const aujourdhui = new Date();
+    aujourdhui.setHours(0, 0, 0, 0);
+    if (dateEcheance < aujourdhui) {
+      return { erreur: 'La date limite ne peut pas être dans le passé.' };
+    }
+  }
+  if (membres.length === 0) {
+    return { erreur: 'Crée une colocation et ajoute au moins un membre avant d’enregistrer une dépense.' };
+  }
+  if (!payeurId) return { erreur: 'Sélectionnez la personne qui a payé.' };
+  if (participantsIds.length === 0) {
+    return { erreur: 'Sélectionnez au moins un participant pour répartir la dépense.' };
+  }
+
+  return { erreur: '', titrePropre, articlesRenseignes, dateDepense, dateEcheance };
+};
+
 // Affiche le formulaire pour créer une dépense ou modifier une dépense existante.
 export default function AjouterDepenseScreen({ navigation, route }) {
+  // Donne accès à dispatch pour enregistrer le dépense dans Redux.
   const dispatch = useDispatch();
+  // Lit la largeur actuelle pour adapter l'affichage au téléphone ou au grand écran.
   const { width } = useWindowDimensions();
   const estDesktop = width >= spacing.desktopBreakpoint;
+  // Récupère les membres de la colocation depuis l'état Redux.
   const membres = useSelector(
     (state) => state.group.groupe?.membres ?? MEMBRES_VIDES
   );
+  // Récupère le token de connexion utilisé pour appeler l'API.
   const authToken = useSelector((state) => state.auth.token);
   const depenseInitiale = route?.params?.depense ?? null;
   const prefill = route?.params?.prefill ?? null;
@@ -70,8 +134,11 @@ export default function AjouterDepenseScreen({ navigation, route }) {
   const identifiantsMembres = membres.map((membre) => String(membre.id));
   const signatureMembres = JSON.stringify(identifiantsMembres);
 
+  // Garde le titre saisi et préremplit le champ en mode édition.
   const [titre, setTitre] = useState(depenseInitiale?.titre ?? prefill?.titre ?? '');
+  // Garde la description saisie dans le formulaire.
   const [description, setDescription] = useState(depenseInitiale?.description ?? prefill?.description ?? '');
+  // Garde la liste des produits et initialise une ligne depuis les données existantes.
   const [articles, setArticles] = useState(() => {
     if (Array.isArray(depenseInitiale?.articles) && depenseInitiale.articles.length > 0) {
       return depenseInitiale.articles.map((article, index) => ({
@@ -91,25 +158,31 @@ export default function AjouterDepenseScreen({ navigation, route }) {
     const prix = Number(String(article.prix).replace(',', '.'));
     return total + (Number.isFinite(prix) && prix > 0 ? prix : 0);
   }, 0) * 100) / 100;
+  // Garde la devise choisie pour le montant de la dépense.
   const [devise, setDevise] = useState(depenseInitiale?.devise ?? prefill?.devise ?? 'MAD');
+  // Garde la catégorie, ou choisit la première si l'ancienne n'est plus disponible.
   const [categorie, setCategorie] = useState(() => {
     const initiale = depenseInitiale?.categorie;
     return CATEGORIES.some((option) => option.nom === initiale)
       ? initiale
       : CATEGORIES[0].nom;
   });
+  // Garde la date du dépense affichée au format JJ/MM/AAAA.
   const [dateTexte, setDateTexte] = useState(() =>
     formaterDateSaisie(depenseInitiale?.date ?? new Date())
   );
+  // Garde la date limite optionnelle affichée au format JJ/MM/AAAA.
   const [dateEcheanceTexte, setDateEcheanceTexte] = useState(() =>
     depenseInitiale?.dateEcheance ? formaterDateSaisie(depenseInitiale.dateEcheance) : ''
   );
+  // Garde l'identifiant du membre choisi comme payeur.
   const [payeurIdEnregistre, setPayeurId] = useState(
     String(depenseInitiale?.payeurId ?? membres[0]?.id ?? '')
   );
   const payeurId = identifiantsMembres.includes(payeurIdEnregistre)
     ? payeurIdEnregistre
     : identifiantsMembres[0] ?? '';
+  // Garde les participants sélectionnés et les recale si la liste des membres change.
   const [selectionParticipants, setSelectionParticipants] = useState(() => ({
     signature: signatureMembres,
     ids: depenseInitiale?.participantsIds?.length
@@ -119,9 +192,13 @@ export default function AjouterDepenseScreen({ navigation, route }) {
   const participantsIds = selectionParticipants.signature === signatureMembres
     ? selectionParticipants.ids.filter((id) => identifiantsMembres.includes(id))
     : identifiantsMembres;
+  // Garde le message de validation à afficher si le formulaire est invalide.
   const [erreur, setErreur] = useState('');
+  // Indique que l'enregistrement est en cours et désactive le bouton.
   const [chargement, setChargement] = useState(false);
+  // Garde le résultat de conversion affiché sous le montant.
   const [conversion, setConversion] = useState(null);
+  // Garde une erreur éventuelle lors de la récupération du taux de change.
   const [erreurTaux, setErreurTaux] = useState('');
 
   // Met à jour le montant converti quand le total ou la devise change.
@@ -207,53 +284,21 @@ export default function AjouterDepenseScreen({ navigation, route }) {
 
   // Valide le formulaire, calcule les montants, enregistre la dépense et avertit le groupe.
   const handleEnregistrer = async () => {
-    const titrePropre = titre.trim();
-    const articlesRenseignes = articles.filter((article) => article.nom.trim() || article.prix.trim());
-    const articlesInvalides = articlesRenseignes.some((article) => {
-      const prix = Number(article.prix.replace(',', '.'));
-      return !article.nom.trim() || !article.prix.trim() || !Number.isFinite(prix) || prix <= 0;
+    const validation = validerFormulaire({
+      titre,
+      articles,
+      montant: montantNombre,
+      dateTexte,
+      dateEcheanceTexte,
+      membres,
+      payeurId,
+      participantsIds,
     });
-
-    if (!titrePropre || articlesRenseignes.length === 0 || articlesInvalides) {
-      setErreur('Renseignez le titre, puis le nom et le prix de chaque produit.');
+    if (validation.erreur) {
+      setErreur(validation.erreur);
       return;
     }
-    if (montantNombre <= 0) {
-      setErreur('Le montant doit être supérieur à zéro.');
-      return;
-    }
-    const dateDepense = analyserDateSaisie(dateTexte);
-    if (!dateDepense) {
-      setErreur('Renseignez une date valide au format JJ/MM/AAAA.');
-      return;
-    }
-    const dateEcheance = dateEcheanceTexte.trim()
-      ? analyserDateSaisie(dateEcheanceTexte)
-      : null;
-    if (dateEcheanceTexte.trim() && !dateEcheance) {
-      setErreur('Renseignez une date limite valide au format JJ/MM/AAAA.');
-      return;
-    }
-    if (dateEcheance) {
-      const debutAujourdhui = new Date();
-      debutAujourdhui.setHours(0, 0, 0, 0);
-      if (dateEcheance < debutAujourdhui) {
-        setErreur('La date limite ne peut pas être dans le passé.');
-        return;
-      }
-    }
-    if (membres.length === 0) {
-      setErreur('Crée une colocation et ajoute au moins un membre avant d’enregistrer une dépense.');
-      return;
-    }
-    if (!payeurId) {
-      setErreur('Sélectionnez la personne qui a payé.');
-      return;
-    }
-    if (participantsIds.length === 0) {
-      setErreur('Sélectionnez au moins un participant pour répartir la dépense.');
-      return;
-    }
+    const { titrePropre, articlesRenseignes, dateDepense, dateEcheance } = validation;
 
     setErreur('');
     setChargement(true);
@@ -498,7 +543,7 @@ export default function AjouterDepenseScreen({ navigation, route }) {
               <View style={styles.totalBox}>
                 <Text style={styles.totalLabel}>Montant total</Text>
                 <Text style={styles.totalAmount}>
-                  {new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(montantNombre)} {devise}
+                  {formaterMontant(montantNombre)} {devise}
                 </Text>
               </View>
               <View style={styles.amountRow}>
@@ -536,7 +581,7 @@ export default function AjouterDepenseScreen({ navigation, route }) {
                   </View>
                   <View style={styles.conversionCopy}>
                     <Text style={styles.conversionAmount}>
-                      {new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(conversion.montantConverti)} {conversion.deviseConversion}
+                      {formaterMontant(conversion.montantConverti)} {conversion.deviseConversion}
                     </Text>
                     {conversion.estime ? (
                       <Text style={styles.conversionInfo}>
