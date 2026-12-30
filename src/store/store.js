@@ -4,6 +4,7 @@ import groupReducer from '../features/group/groupSlice';
 import choresReducer from '../features/chores/choresSlice';
 import announcementsReducer from '../features/announcements/announcementsSlice';
 import shoppingReducer from '../features/shopping/shoppingSlice';
+import expensesReducer from '../features/expenses/expensesSlice';
 import {
   sauvegarderSlice,
   sauvegarderDonneesUtilisateur,
@@ -16,6 +17,7 @@ export const store = configureStore({
     chores: choresReducer,
     announcements: announcementsReducer,
     shopping: shoppingReducer,
+    expenses: expensesReducer,
   },
 });
 
@@ -42,4 +44,5 @@ store.subscribe(() => {
     state.announcements
   );
   sauvegarderDonneesUtilisateur(utilisateurId, 'shopping', state.shopping);
+  sauvegarderDonneesUtilisateur(utilisateurId, 'expenses', state.expenses);
 });

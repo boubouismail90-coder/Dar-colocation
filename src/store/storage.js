@@ -9,6 +9,7 @@ const TRANCHES_PERSONNELLES_HISTORIQUES = [
   'chores',
   'announcements',
   'shopping',
+  'expenses',
 ];
 const ecrituresEnCours = new Map();
 

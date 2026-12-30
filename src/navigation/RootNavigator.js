@@ -13,6 +13,8 @@ import GroupeScreen from '../features/group/screens/GroupeScreen';
 import MenageScreen from '../features/chores/screens/MenageScreen';
 import CoursesScreen from '../features/shopping/screens/CoursesScreen';
 import FrigoScreen from '../features/shopping/screens/FrigoScreen';
+import DepensesScreen from '../features/expenses/screens/DepensesScreen';
+import AjouterDepenseScreen from '../features/expenses/screens/AjouterDepenseScreen';
 import { colors } from '../theme/colors';
 import { spacing } from '../theme/spacing';
 
@@ -20,6 +22,7 @@ const Tab = createBottomTabNavigator();
 const AuthStack = createNativeStackNavigator();
 const AccueilStack = createNativeStackNavigator();
 const CoursesStack = createNativeStackNavigator();
+const ExpensesStack = createNativeStackNavigator();
 
 // Écran temporaire réutilisable en attendant que chaque membre code son module
 function EcranEnAttente({ route }) {
@@ -115,6 +118,30 @@ function CoursesNavigator() {
   );
 }
 
+function ExpensesNavigator() {
+  return (
+    <ExpensesStack.Navigator
+      screenOptions={{
+        headerStyle: { backgroundColor: colors.primary },
+        headerTintColor: colors.surface,
+        headerTitleStyle: { fontSize: 16, fontWeight: '700' },
+        headerShadowVisible: false,
+      }}
+    >
+      <ExpensesStack.Screen
+        name="ListeDepenses"
+        component={DepensesScreen}
+        options={{ title: 'Dépenses' }}
+      />
+      <ExpensesStack.Screen
+        name="AjouterDepense"
+        component={AjouterDepenseScreen}
+        options={{ title: 'Nouvelle dépense' }}
+      />
+    </ExpensesStack.Navigator>
+  );
+}
+
 function MainTabsNavigator() {
   return (
     <Tab.Navigator
@@ -146,7 +173,11 @@ function MainTabsNavigator() {
         component={AccueilNavigator}
         options={{ headerShown: false }}
       />
-      <Tab.Screen name="Dépenses" component={EcranEnAttente} />
+      <Tab.Screen
+        name="Dépenses"
+        component={ExpensesNavigator}
+        options={{ headerShown: false }}
+      />
       <Tab.Screen name="Ménage" component={MenageScreen} />
       <Tab.Screen
         name="Courses"
