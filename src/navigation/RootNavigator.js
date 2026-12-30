@@ -11,12 +11,15 @@ import ConnexionScreen from '../features/auth/screens/ConnexionScreen';
 import InscriptionScreen from '../features/auth/screens/InscriptionScreen';
 import GroupeScreen from '../features/group/screens/GroupeScreen';
 import MenageScreen from '../features/chores/screens/MenageScreen';
+import CoursesScreen from '../features/shopping/screens/CoursesScreen';
+import FrigoScreen from '../features/shopping/screens/FrigoScreen';
 import { colors } from '../theme/colors';
 import { spacing } from '../theme/spacing';
 
 const Tab = createBottomTabNavigator();
 const AuthStack = createNativeStackNavigator();
 const AccueilStack = createNativeStackNavigator();
+const CoursesStack = createNativeStackNavigator();
 
 // Écran temporaire réutilisable en attendant que chaque membre code son module
 function EcranEnAttente({ route }) {
@@ -88,6 +91,30 @@ function AccueilNavigator() {
   );
 }
 
+function CoursesNavigator() {
+  return (
+    <CoursesStack.Navigator
+      screenOptions={{
+        headerStyle: { backgroundColor: colors.primary },
+        headerTintColor: colors.surface,
+        headerTitleStyle: { fontSize: 16, fontWeight: '700' },
+        headerShadowVisible: false,
+      }}
+    >
+      <CoursesStack.Screen
+        name="ListeCourses"
+        component={CoursesScreen}
+        options={{ title: 'Courses' }}
+      />
+      <CoursesStack.Screen
+        name="Frigo"
+        component={FrigoScreen}
+        options={{ title: 'Frigo' }}
+      />
+    </CoursesStack.Navigator>
+  );
+}
+
 function MainTabsNavigator() {
   return (
     <Tab.Navigator
@@ -121,7 +148,11 @@ function MainTabsNavigator() {
       />
       <Tab.Screen name="Dépenses" component={EcranEnAttente} />
       <Tab.Screen name="Ménage" component={MenageScreen} />
-      <Tab.Screen name="Courses" component={EcranEnAttente} />
+      <Tab.Screen
+        name="Courses"
+        component={CoursesNavigator}
+        options={{ headerShown: false }}
+      />
       <Tab.Screen name="Groupe" component={GroupeScreen} />
     </Tab.Navigator>
   );

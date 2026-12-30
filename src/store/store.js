@@ -3,6 +3,7 @@ import authReducer from '../features/auth/authSlice';
 import groupReducer from '../features/group/groupSlice';
 import choresReducer from '../features/chores/choresSlice';
 import announcementsReducer from '../features/announcements/announcementsSlice';
+import shoppingReducer from '../features/shopping/shoppingSlice';
 import {
   sauvegarderSlice,
   sauvegarderDonneesUtilisateur,
@@ -14,6 +15,7 @@ export const store = configureStore({
     group: groupReducer,
     chores: choresReducer,
     announcements: announcementsReducer,
+    shopping: shoppingReducer,
   },
 });
 
@@ -39,4 +41,5 @@ store.subscribe(() => {
     'announcements',
     state.announcements
   );
+  sauvegarderDonneesUtilisateur(utilisateurId, 'shopping', state.shopping);
 });

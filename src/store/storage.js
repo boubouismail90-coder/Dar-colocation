@@ -4,7 +4,12 @@ import { ouvrirBaseDeDonnees, TABLE_NAME } from './database';
 const PREFIXE = 'dar/';
 const CLE_MIGRATION_SQLITE = `${PREFIXE}migrations/async-storage-sqlite-v1`;
 const CLE_MIGRATION_UTILISATEURS = `${PREFIXE}migrations/user-data-v1`;
-const TRANCHES_PERSONNELLES_HISTORIQUES = ['group', 'chores', 'announcements'];
+const TRANCHES_PERSONNELLES_HISTORIQUES = [
+  'group',
+  'chores',
+  'announcements',
+  'shopping',
+];
 const ecrituresEnCours = new Map();
 
 export function cleDonneesUtilisateur(utilisateurId, nomSlice) {

@@ -19,6 +19,7 @@ import { hydraterAuth } from './src/features/auth/authSlice';
 import { hydraterGroup } from './src/features/group/groupSlice';
 import { hydraterChores } from './src/features/chores/choresSlice';
 import { hydraterAnnouncements } from './src/features/announcements/announcementsSlice';
+import { hydraterShopping } from './src/features/shopping/shoppingSlice';
 import RootNavigator from './src/navigation/RootNavigator';
 import { colors } from './src/theme/colors';
 
@@ -48,11 +49,18 @@ function AppContenu() {
         let groupSauvegarde = null;
         let choresSauvegarde = [];
         let annoncesSauvegardees = [];
+        let shoppingSauvegarde = null;
         if (utilisateurActif?.id !== undefined && utilisateurActif?.id !== null) {
-          [groupSauvegarde, choresSauvegarde, annoncesSauvegardees] = await Promise.all([
+          [
+            groupSauvegarde,
+            choresSauvegarde,
+            annoncesSauvegardees,
+            shoppingSauvegarde,
+          ] = await Promise.all([
             chargerDonneesUtilisateur(utilisateurActif.id, 'group'),
             chargerDonneesUtilisateur(utilisateurActif.id, 'chores'),
             chargerDonneesUtilisateur(utilisateurActif.id, 'announcements'),
+            chargerDonneesUtilisateur(utilisateurActif.id, 'shopping'),
           ]);
         }
 
@@ -60,6 +68,7 @@ function AppContenu() {
         store.dispatch(hydraterGroup(groupSauvegarde ?? { groupe: null }));
         store.dispatch(hydraterChores(choresSauvegarde ?? []));
         store.dispatch(hydraterAnnouncements(annoncesSauvegardees ?? []));
+        store.dispatch(hydraterShopping(shoppingSauvegarde ?? { articles: [], frigo: [] }));
         setErreur('');
         setPret(true);
       } catch (erreurInitialisation) {

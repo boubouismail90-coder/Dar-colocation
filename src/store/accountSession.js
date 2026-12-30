@@ -7,6 +7,7 @@ import {
 import { hydraterGroup } from '../features/group/groupSlice';
 import { hydraterChores } from '../features/chores/choresSlice';
 import { hydraterAnnouncements } from '../features/announcements/announcementsSlice';
+import { hydraterShopping } from '../features/shopping/shoppingSlice';
 import {
   chargerDonneesUtilisateur,
   sauvegarderSlice,
@@ -27,6 +28,7 @@ async function sauvegarderSessionCourante(getState) {
       'announcements',
       state.announcements
     ),
+    sauvegarderDonneesUtilisateur(utilisateurId, 'shopping', state.shopping),
   ]);
   if (resultats.some((reussi) => !reussi)) {
     throw new Error('Les données du compte courant n’ont pas pu être sauvegardées.');
@@ -37,6 +39,7 @@ function viderDonneesEnMemoire(dispatch) {
   dispatch(hydraterGroup({ groupe: null }));
   dispatch(hydraterChores([]));
   dispatch(hydraterAnnouncements([]));
+  dispatch(hydraterShopping({ articles: [], frigo: [] }));
 }
 
 export function ouvrirSession(utilisateur) {
@@ -54,11 +57,18 @@ export function ouvrirSession(utilisateur) {
     let groupeSauvegarde;
     let choresSauvegarde;
     let annoncesSauvegardees;
+    let shoppingSauvegarde;
     try {
-      [groupeSauvegarde, choresSauvegarde, annoncesSauvegardees] = await Promise.all([
+      [
+        groupeSauvegarde,
+        choresSauvegarde,
+        annoncesSauvegardees,
+        shoppingSauvegarde,
+      ] = await Promise.all([
         chargerDonneesUtilisateur(utilisateur.id, 'group'),
         chargerDonneesUtilisateur(utilisateur.id, 'chores'),
         chargerDonneesUtilisateur(utilisateur.id, 'announcements'),
+        chargerDonneesUtilisateur(utilisateur.id, 'shopping'),
       ]);
     } catch (erreur) {
       throw new Error('Impossible de charger les données de ce compte. Réessayez.');
@@ -67,6 +77,7 @@ export function ouvrirSession(utilisateur) {
     dispatch(hydraterGroup(groupeSauvegarde ?? { groupe: null }));
     dispatch(hydraterChores(choresSauvegarde ?? []));
     dispatch(hydraterAnnouncements(annoncesSauvegardees ?? []));
+    dispatch(hydraterShopping(shoppingSauvegarde ?? { articles: [], frigo: [] }));
     dispatch(connecter(utilisateur));
   };
 }
@@ -90,6 +101,7 @@ export function creerCompteAvecSession(utilisateur) {
       existeDonneesUtilisateur(utilisateur.id, 'group'),
       existeDonneesUtilisateur(utilisateur.id, 'chores'),
       existeDonneesUtilisateur(utilisateur.id, 'announcements'),
+      existeDonneesUtilisateur(utilisateur.id, 'shopping'),
     ]);
     if (clesUtilisateurDejaExistantes.some(Boolean)) {
       throw new Error('Cet identifiant possède déjà des données; le compte n’a pas été créé.');
