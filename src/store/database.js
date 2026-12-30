@@ -3,8 +3,10 @@ import * as SQLite from 'expo-sqlite';
 export const DATABASE_NAME = 'dar-colocation.db';
 export const TABLE_NAME = 'app_storage';
 
+// Promise mémorisée pour ne pas ouvrir plusieurs connexions SQLite en parallèle
 let databasePromise;
 
+// Ouvre la base SQLite locale et crée la table clé/valeur au premier lancement
 export function ouvrirBaseDeDonnees() {
   if (!databasePromise) {
     databasePromise = SQLite.openDatabaseAsync(DATABASE_NAME)

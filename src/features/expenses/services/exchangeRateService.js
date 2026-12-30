@@ -1,10 +1,14 @@
+// API REST publique gratuite pour récupérer les taux de change en direct
 const URL_TAUX = 'https://open.er-api.com/v6/latest/';
+// Durée de conservation du taux en mémoire (1 heure) pour éviter les appels répétés
 const CACHE_MS = 60 * 60 * 1000;
+// Taux de secours utilisé uniquement si le réseau est indisponible
 const TAUX_SECOURS_EUR_MAD = 10.5;
 const DEVISES = ['MAD', 'EUR'];
 
 const cacheMAD = new Map();
 
+// Récupère le taux de conversion d'une devise vers MAD (avec cache et mode hors-ligne)
 async function obtenirTauxVersMAD(devise) {
   if (devise === 'MAD') {
     return { valeur: 1, source: 'Conversion identique', dateMiseAJour: null, estime: false };
@@ -13,6 +17,7 @@ async function obtenirTauxVersMAD(devise) {
   const cache = cacheMAD.get(devise);
   if (cache && Date.now() - cache.recuLe < CACHE_MS) return cache;
 
+  // Envoie la requête HTTP avec un délai maximal de 8 secondes
   try {
     const controleur = new AbortController();
     const temporisateur = setTimeout(() => controleur.abort(), 8000);
@@ -38,6 +43,7 @@ async function obtenirTauxVersMAD(devise) {
     };
     cacheMAD.set(devise, taux);
     return taux;
+  // Si l'API échoue (pas d'internet, timeout...), on utilise le cache ou un taux estimé
   } catch (_error) {
     if (cache) {
       return { ...cache, source: 'Dernier taux API en cache', estime: true, recuLe: Date.now() };
@@ -55,6 +61,7 @@ async function obtenirTauxVersMAD(devise) {
   }
 }
 
+// Retourne le taux détaillé entre deux devises (MAD ou EUR) et sa source
 export async function obtenirTauxChangeDetaille(deviseSource, deviseCible = 'MAD') {
   const source = String(deviseSource || '').toUpperCase();
   const cible = String(deviseCible || '').toUpperCase();

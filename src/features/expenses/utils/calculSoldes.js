@@ -1,51 +1,70 @@
-const enCentimes = (valeur) => {
+// Convertit un montant en centimes (entier) pour éviter les erreurs d'arrondi
+// des nombres décimaux en JavaScript (ex : 0.1 + 0.2 = 0.30000000000000004).
+function enCentimes(valeur) {
   const montant = Number(valeur);
   return Number.isFinite(montant) ? Math.round(montant * 100) : 0;
-};
+}
 
+// Retourne le montant d'une dépense exprimé en MAD (devise de référence).
+function montantEnMAD(depense) {
+  if (depense?.montantMAD != null && Number.isFinite(Number(depense.montantMAD))) {
+    return Number(depense.montantMAD);
+  }
+  const montant = Number(depense?.montant);
+  if (depense?.devise === 'MAD') return montant;
+
+  const taux = Number(depense?.tauxChange);
+  if (depense?.devise !== 'MAD' && Number.isFinite(taux) && taux > 0) {
+    return montant * taux;
+  }
+  return NaN;
+}
+
+// Retourne la liste des participants valides et sans doublons pour une dépense.
+function obtenirParticipantsUniques(depense, membres) {
+  const membresParId = new Map(membres.map((m) => [String(m.id), m]));
+
+  // Les anciennes dépenses sans participantsIds sont partagées entre tous.
+  const listeBrute = Array.isArray(depense.participantsIds)
+    ? depense.participantsIds.map((id) => membresParId.get(String(id))).filter(Boolean)
+    : membres;
+
+  return [...new Map(listeBrute.map((m) => [String(m.id), m])).values()];
+}
+
+// Calcule la part individuelle (en MAD) de chaque participant pour une dépense.
 export function calculerPartsDepense(depense, membres = []) {
-  const montantOriginal = Number(depense?.montant);
-  const tauxChange = Number(depense?.tauxChange);
-  const montantMAD = depense?.montantMAD != null && Number.isFinite(Number(depense.montantMAD))
-    ? Number(depense.montantMAD)
-    : depense?.devise === 'MAD'
-      ? montantOriginal
-      : depense?.devise !== 'MAD' && Number.isFinite(tauxChange) && tauxChange > 0
-        ? montantOriginal * tauxChange
-        : NaN;
+  const montantMAD = montantEnMAD(depense);
   if (!Number.isFinite(montantMAD) || montantMAD <= 0) return [];
 
   const membresValides = Array.isArray(membres)
-    ? membres.filter((membre) => membre?.id != null)
+    ? membres.filter((m) => m?.id != null)
     : [];
-  const membresParId = new Map(membresValides.map((membre) => [String(membre.id), membre]));
-  const participants = Array.isArray(depense.participantsIds)
-    ? depense.participantsIds
-      .map((id) => membresParId.get(String(id)))
-      .filter(Boolean)
-    : membresValides;
-  const uniques = [...new Map(participants.map((membre) => [String(membre.id), membre])).values()];
-  if (uniques.length === 0) return [];
+  const participants = obtenirParticipantsUniques(depense, membresValides);
+  if (participants.length === 0) return [];
 
+  // Répartit les centimes restants (1 centime aux premiers) pour que la somme
+  // des parts soit exactement égale au montant total.
   const totalCentimes = enCentimes(montantMAD);
-  const partBase = Math.floor(totalCentimes / uniques.length);
-  const reste = totalCentimes % uniques.length;
-  return uniques.map((membre, index) => ({
+  const partBase = Math.floor(totalCentimes / participants.length);
+  const reste = totalCentimes % participants.length;
+
+  return participants.map((membre, index) => ({
     id: membre.id,
     nom: membre.nom || 'Colocataire',
     montant: (partBase + (index < reste ? 1 : 0)) / 100,
   }));
 }
 
-/**
- * Calcule les soldes nets en MAD. Un solde positif signifie que le membre
- * a avancé plus que sa part et doit recevoir de l'argent.
- */
+// Calcule le solde net en MAD de chaque membre :
+// solde > 0 : le membre doit recevoir de l'argent.
+// solde < 0 : le membre doit rembourser de l'argent.
 export function calculerSoldes(depenses = [], membres = []) {
   const membresValides = Array.isArray(membres)
-    ? membres.filter((membre) => membre?.id != null)
+    ? membres.filter((m) => m?.id != null)
     : [];
-  const depensesValides = Array.isArray(depenses) ? depenses : [];
+  if (membresValides.length === 0) return [];
+
   const soldes = membresValides.map((membre) => ({
     id: membre.id,
     nom: membre.nom || 'Colocataire',
@@ -53,43 +72,24 @@ export function calculerSoldes(depenses = [], membres = []) {
     partCentimes: 0,
   }));
 
-  if (soldes.length === 0) return [];
+  const listeDepenses = Array.isArray(depenses) ? depenses : [];
 
-  depensesValides.forEach((depense) => {
-    const montantOriginal = Number(depense?.montant);
-    const tauxChange = Number(depense?.tauxChange);
-    const montantMAD = depense?.montantMAD != null && Number.isFinite(Number(depense.montantMAD))
-      ? Number(depense.montantMAD)
-      : depense?.devise === 'MAD'
-        ? montantOriginal
-      : depense?.devise !== 'MAD' && Number.isFinite(tauxChange) && tauxChange > 0
-          ? montantOriginal * tauxChange
-          : NaN;
+  listeDepenses.forEach((depense) => {
+    const montantMAD = montantEnMAD(depense);
     if (!Number.isFinite(montantMAD) || montantMAD <= 0) return;
 
-    const payeur = soldes.find((membre) => String(membre.id) === String(depense.payeurId));
+    const payeur = soldes.find((m) => String(m.id) === String(depense.payeurId));
     if (!payeur) return;
 
-    let participants;
-    if (Array.isArray(depense.participantsIds)) {
-      participants = depense.participantsIds
-        .map((id) => soldes.find((membre) => String(membre.id) === String(id)))
-        .filter(Boolean);
-    } else {
-      // Les anciennes dépenses n’avaient pas de sélection de participants.
-      participants = soldes;
-    }
-
-    const uniques = [...new Map(participants.map((membre) => [String(membre.id), membre])).values()];
-    // Une dépense sans participant ne change pas les soldes.
-    if (uniques.length === 0) return;
+    const participants = obtenirParticipantsUniques(depense, soldes);
+    if (participants.length === 0) return;
 
     const totalCentimes = enCentimes(montantMAD);
-    const partBase = Math.floor(totalCentimes / uniques.length);
-    const reste = totalCentimes % uniques.length;
+    const partBase = Math.floor(totalCentimes / participants.length);
+    const reste = totalCentimes % participants.length;
 
     payeur.totalPayeCentimes += totalCentimes;
-    uniques.forEach((participant, index) => {
+    participants.forEach((participant, index) => {
       participant.partCentimes += partBase + (index < reste ? 1 : 0);
     });
   });
@@ -103,16 +103,19 @@ export function calculerSoldes(depenses = [], membres = []) {
   }));
 }
 
-/** Transforme les soldes nets en virements concrets, en minimisant leur nombre. */
+// Transforme les soldes nets en liste de virements ("Qui rembourse qui ?")
+// en faisant correspondre les plus gros débiteurs aux plus gros créditeurs.
 export function calculerRemboursements(soldes = []) {
   const crediteurs = soldes
-    .filter((membre) => Number(membre.solde) > 0.009)
-    .map((membre) => ({ membre, centimes: enCentimes(membre.solde) }))
+    .filter((m) => Number(m.solde) > 0.009)
+    .map((m) => ({ membre: m, centimes: enCentimes(m.solde) }))
     .sort((a, b) => b.centimes - a.centimes);
+
   const debiteurs = soldes
-    .filter((membre) => Number(membre.solde) < -0.009)
-    .map((membre) => ({ membre, centimes: enCentimes(Math.abs(membre.solde)) }))
+    .filter((m) => Number(m.solde) < -0.009)
+    .map((m) => ({ membre: m, centimes: enCentimes(Math.abs(m.solde)) }))
     .sort((a, b) => b.centimes - a.centimes);
+
   const remboursements = [];
   let i = 0;
   let j = 0;

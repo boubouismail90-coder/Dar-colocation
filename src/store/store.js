@@ -10,6 +10,7 @@ import {
   sauvegarderDonneesUtilisateur,
 } from './storage';
 
+// Configure le store Redux global avec un reducer par module fonctionnel
 export const store = configureStore({
   reducer: {
     auth: authReducer,
@@ -21,8 +22,9 @@ export const store = configureStore({
   },
 });
 
-// L'authentification garde sa clé historique. Les tranches personnelles sont
-// écrites sous l'identifiant du compte actif uniquement.
+// L'authentification garde sa clé globale historique. Les données personnelles
+// sont isolées sous l'identifiant du compte actif. On mémorise le dernier ID
+// pour éviter d'écraser les données du nouveau compte lors d'un changement de session.
 let dernierUtilisateurId = store.getState().auth.utilisateur?.id ?? null;
 
 store.subscribe(() => {

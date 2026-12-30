@@ -33,6 +33,13 @@ export default function GroupeScreen() {
   const [membreEnEditionId, setMembreEnEditionId] = useState(null);
   const [erreur, setErreur] = useState('');
 
+  // Vérifie si un colocataire porte déjà ce nom (en excluant un ID en édition)
+  const nomMembreExiste = (nom, exclureId = null) =>
+    membres.some(
+      (m) => m.id !== exclureId && m.nom.toLowerCase() === nom.toLowerCase()
+    );
+
+  // Sauvegarde le compte courant dans SQLite puis déconnecte l'utilisateur
   const handleDeconnexion = async () => {
     try {
       await dispatch(terminerSession());
@@ -44,6 +51,7 @@ export default function GroupeScreen() {
     }
   };
 
+  // Crée la colocation en ajoutant automatiquement l'utilisateur connecté
   const handleCreerGroupe = () => {
     const nomPropre = nomGroupe.trim();
     if (!nomPropre) {
@@ -64,6 +72,7 @@ export default function GroupeScreen() {
     setNomGroupe('');
   };
 
+  // Ajoute un nouveau colocataire après vérification des doublons
   const handleAjouterMembre = () => {
     const nomPropre = nomMembre.trim();
     if (!nomPropre) {
@@ -71,10 +80,7 @@ export default function GroupeScreen() {
       return;
     }
 
-    const existe = membres.some(
-      (m) => m.nom.toLowerCase() === nomPropre.toLowerCase()
-    );
-    if (existe) {
+    if (nomMembreExiste(nomPropre)) {
       setErreur('Ce colocataire est déjà dans le groupe.');
       return;
     }
@@ -89,6 +95,7 @@ export default function GroupeScreen() {
     setNomMembre('');
   };
 
+  // Met à jour le nom de la colocation
   const handleModifierNomGroupe = () => {
     const nomPropre = nomGroupe.trim();
     if (!nomPropre) {
@@ -102,12 +109,14 @@ export default function GroupeScreen() {
     setErreur('');
   };
 
+  // Prépare le formulaire pour renommer un colocataire existant
   const handleDemarrerEditionMembre = (membre) => {
     setMembreEnEditionId(membre.id);
     setNomMembre(membre.nom);
     setErreur('');
   };
 
+  // Enregistre le nouveau nom d'un colocataire après vérification des doublons
   const handleModifierMembre = () => {
     const nomPropre = nomMembre.trim();
     if (!nomPropre) {
@@ -115,12 +124,7 @@ export default function GroupeScreen() {
       return;
     }
 
-    const existe = membres.some(
-      (membre) =>
-        membre.id !== membreEnEditionId &&
-        membre.nom.toLowerCase() === nomPropre.toLowerCase()
-    );
-    if (existe) {
+    if (nomMembreExiste(nomPropre, membreEnEditionId)) {
       setErreur('Ce colocataire est déjà dans le groupe.');
       return;
     }
@@ -137,6 +141,7 @@ export default function GroupeScreen() {
     setErreur('');
   };
 
+  // Demande confirmation avant de retirer un colocataire du groupe
   const handleSupprimerMembre = (id, nom) => {
     Alert.alert(
       'Supprimer',
@@ -172,7 +177,7 @@ export default function GroupeScreen() {
           style={styles.boutonDeconnexion}
           onPress={handleDeconnexion}
         >
-          <Ionicons name="log-out-outline" size={20} color={colors.danger || '#C62828'} />
+          <Ionicons name="log-out-outline" size={20} color={colors.danger} />
         </TouchableOpacity>
       </View>
 
@@ -309,7 +314,7 @@ export default function GroupeScreen() {
                     <Ionicons
                       name="trash-outline"
                       size={20}
-                      color={colors.danger || '#C62828'}
+                      color={colors.danger}
                     />
                   </TouchableOpacity>
                 </View>
@@ -422,13 +427,6 @@ const styles = StyleSheet.create({
     borderRadius: spacing.radiusSm,
     alignItems: 'center',
   },
-  boutonAjout: {
-    backgroundColor: colors.primary,
-    padding: spacing.sm,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   boutonAjoutTexte: {
     minHeight: 48,
     backgroundColor: colors.primary,
@@ -451,7 +449,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
   },
   erreur: {
-    color: colors.danger || '#C62828',
+    color: colors.danger,
     fontSize: 13,
     marginBottom: spacing.sm,
     textAlign: 'center',
@@ -484,7 +482,7 @@ const styles = StyleSheet.create({
   },
   membreNom: {
     fontSize: 16,
-    color: colors.text || '#1A1A1A',
+    color: colors.text,
     fontWeight: '500',
   },
   vide: {
