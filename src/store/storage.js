@@ -1,8 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { ouvrirBaseDeDonnees, TABLE_NAME } from './database';
 
 const PREFIXE = 'dar/';
+const CLE_MIGRATION_SQLITE = `${PREFIXE}migrations/async-storage-sqlite-v1`;
 const CLE_MIGRATION_UTILISATEURS = `${PREFIXE}migrations/user-data-v1`;
-const TRANCHES_PERSONNELLES_HISTORIQUES = ['group', 'chores'];
+const TRANCHES_PERSONNELLES_HISTORIQUES = ['group', 'chores', 'announcements'];
 const ecrituresEnCours = new Map();
 
 export function cleDonneesUtilisateur(utilisateurId, nomSlice) {
@@ -13,10 +15,14 @@ export function cleDonneesUtilisateur(utilisateurId, nomSlice) {
 }
 
 async function lireEntree(cle) {
-  const json = await AsyncStorage.getItem(cle);
+  const database = await ouvrirBaseDeDonnees();
+  const ligne = await database.getFirstAsync(
+    `SELECT value FROM ${TABLE_NAME} WHERE key = ? LIMIT 1`,
+    cle
+  );
   return {
-    existe: json !== null,
-    valeur: json === null ? null : JSON.parse(json),
+    existe: Boolean(ligne),
+    valeur: ligne ? JSON.parse(ligne.value) : null,
   };
 }
 
@@ -32,7 +38,18 @@ async function ecrireEntree(cle, donnees) {
   const precedente = ecrituresEnCours.get(cle) || Promise.resolve();
   const ecriture = precedente
     .catch(() => undefined)
-    .then(() => AsyncStorage.setItem(cle, json));
+    .then(async () => {
+      const database = await ouvrirBaseDeDonnees();
+      await database.runAsync(
+        `INSERT INTO ${TABLE_NAME} (key, value, updated_at)
+         VALUES (?, ?, CURRENT_TIMESTAMP)
+         ON CONFLICT(key) DO UPDATE SET
+           value = excluded.value,
+           updated_at = CURRENT_TIMESTAMP`,
+        cle,
+        json
+      );
+    });
   ecrituresEnCours.set(cle, ecriture);
 
   try {
@@ -48,8 +65,51 @@ async function ecrireEntree(cle, donnees) {
   }
 }
 
-// API historique : les données globales restantes (notamment auth) gardent
-// leur clé dar/<slice> afin de ne pas casser les sauvegardes existantes.
+/**
+ * Copie les anciennes valeurs AsyncStorage vers SQLite sans supprimer ni
+ * remplacer de données déjà présentes dans la base. En cas d’interruption,
+ * le marqueur n’est pas écrit et la copie peut reprendre au prochain lancement.
+ */
+export async function migrerAsyncStorageVersSQLite() {
+  const marqueur = await lireEntree(CLE_MIGRATION_SQLITE);
+  if (marqueur.valeur?.terminee) {
+    return { dejaMigree: true, nombreCopie: 0 };
+  }
+
+  const database = await ouvrirBaseDeDonnees();
+  const toutesLesCles = await AsyncStorage.getAllKeys();
+  const anciennesCles = toutesLesCles.filter(
+    (cle) => cle.startsWith(PREFIXE) && cle !== CLE_MIGRATION_SQLITE
+  );
+  let nombreCopie = 0;
+
+  for (const cle of anciennesCles) {
+    const json = await AsyncStorage.getItem(cle);
+    if (json === null) continue;
+
+    // Les clés de Dar contiennent du JSON; vérifier avant de le copier.
+    JSON.parse(json);
+    const resultat = await database.runAsync(
+      `INSERT OR IGNORE INTO ${TABLE_NAME} (key, value) VALUES (?, ?)`,
+      cle,
+      json
+    );
+    nombreCopie += resultat.changes;
+  }
+
+  const marqueurSauvegarde = await ecrireEntree(CLE_MIGRATION_SQLITE, {
+    version: 1,
+    terminee: true,
+    dateMigration: new Date().toISOString(),
+  });
+  if (!marqueurSauvegarde) {
+    throw new Error('Le transfert des données vers SQLite n’a pas pu être terminé.');
+  }
+
+  return { dejaMigree: false, nombreCopie };
+}
+
+// L’authentification reste sous la clé globale dar/auth.
 export async function sauvegarderSlice(nomSlice, donnees) {
   return ecrireEntree(`${PREFIXE}${nomSlice}`, donnees);
 }
@@ -63,8 +123,8 @@ export async function chargerSlice(nomSlice) {
   }
 }
 
-// Chargement strict pour l'initialisation: une erreur ne doit pas être
-// confondue avec une première installation et conduire à remplacer auth.
+// Le chargement strict sert à l’initialisation : une erreur SQLite ne doit pas
+// être confondue avec une première installation sans compte enregistré.
 export async function chargerSliceStrict(nomSlice) {
   return (await lireEntree(`${PREFIXE}${nomSlice}`)).valeur;
 }
@@ -73,8 +133,6 @@ export async function sauvegarderDonneesUtilisateur(utilisateurId, nomSlice, don
   return ecrireEntree(cleDonneesUtilisateur(utilisateurId, nomSlice), donnees);
 }
 
-// Cette lecture rejette les erreurs de stockage pour qu'un échec de lecture
-// ne soit jamais pris pour une absence de données puis sauvegardé comme vide.
 export async function chargerDonneesUtilisateur(utilisateurId, nomSlice) {
   return (await lireEntree(cleDonneesUtilisateur(utilisateurId, nomSlice))).valeur;
 }
@@ -83,11 +141,7 @@ export async function existeDonneesUtilisateur(utilisateurId, nomSlice) {
   return (await lireEntree(cleDonneesUtilisateur(utilisateurId, nomSlice))).existe;
 }
 
-/**
- * Copie les anciennes clés globales vers le compte propriétaire une seule fois.
- * Elle vérifie toutes les destinations avant d'écrire, ne remplace jamais une
- * clé déjà présente et ne supprime aucune clé historique.
- */
+/** Copie les anciennes clés globales vers le compte propriétaire une seule fois. */
 export async function migrerDonneesGlobalesUtilisateur(utilisateurId) {
   const marqueur = await lireEntree(CLE_MIGRATION_UTILISATEURS);
   if (marqueur.existe) {
@@ -103,7 +157,6 @@ export async function migrerDonneesGlobalesUtilisateur(utilisateurId) {
       lireEntree(`${PREFIXE}${nomSlice}`),
       lireEntree(cleDonneesUtilisateur(utilisateurId, nomSlice)),
     ]);
-
     if (ancienneEntree.existe && ancienneEntree.valeur !== null && !destination.existe) {
       transferts.push({
         cle: cleDonneesUtilisateur(utilisateurId, nomSlice),

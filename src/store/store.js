@@ -2,6 +2,7 @@ import { configureStore } from '@reduxjs/toolkit';
 import authReducer from '../features/auth/authSlice';
 import groupReducer from '../features/group/groupSlice';
 import choresReducer from '../features/chores/choresSlice';
+import announcementsReducer from '../features/announcements/announcementsSlice';
 import {
   sauvegarderSlice,
   sauvegarderDonneesUtilisateur,
@@ -12,6 +13,7 @@ export const store = configureStore({
     auth: authReducer,
     group: groupReducer,
     chores: choresReducer,
+    announcements: announcementsReducer,
   },
 });
 
@@ -32,4 +34,9 @@ store.subscribe(() => {
 
   sauvegarderDonneesUtilisateur(utilisateurId, 'group', state.group);
   sauvegarderDonneesUtilisateur(utilisateurId, 'chores', state.chores);
+  sauvegarderDonneesUtilisateur(
+    utilisateurId,
+    'announcements',
+    state.announcements
+  );
 });

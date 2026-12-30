@@ -13,10 +13,12 @@ import {
   chargerSliceStrict,
   chargerDonneesUtilisateur,
   migrerDonneesGlobalesUtilisateur,
+  migrerAsyncStorageVersSQLite,
 } from './src/store/storage';
 import { hydraterAuth } from './src/features/auth/authSlice';
 import { hydraterGroup } from './src/features/group/groupSlice';
 import { hydraterChores } from './src/features/chores/choresSlice';
+import { hydraterAnnouncements } from './src/features/announcements/announcementsSlice';
 import RootNavigator from './src/navigation/RootNavigator';
 import { colors } from './src/theme/colors';
 
@@ -28,6 +30,7 @@ function AppContenu() {
   useEffect(() => {
     async function initialiserDonnees() {
       try {
+        await migrerAsyncStorageVersSQLite();
         const authSauvegarde = await chargerSliceStrict('auth');
         const utilisateurs = Array.isArray(authSauvegarde?.utilisateurs)
           ? authSauvegarde.utilisateurs
@@ -44,16 +47,19 @@ function AppContenu() {
         const utilisateurActif = authSauvegarde?.utilisateur ?? null;
         let groupSauvegarde = null;
         let choresSauvegarde = [];
+        let annoncesSauvegardees = [];
         if (utilisateurActif?.id !== undefined && utilisateurActif?.id !== null) {
-          [groupSauvegarde, choresSauvegarde] = await Promise.all([
+          [groupSauvegarde, choresSauvegarde, annoncesSauvegardees] = await Promise.all([
             chargerDonneesUtilisateur(utilisateurActif.id, 'group'),
             chargerDonneesUtilisateur(utilisateurActif.id, 'chores'),
+            chargerDonneesUtilisateur(utilisateurActif.id, 'announcements'),
           ]);
         }
 
         store.dispatch(hydraterAuth(authSauvegarde));
         store.dispatch(hydraterGroup(groupSauvegarde ?? { groupe: null }));
         store.dispatch(hydraterChores(choresSauvegarde ?? []));
+        store.dispatch(hydraterAnnouncements(annoncesSauvegardees ?? []));
         setErreur('');
         setPret(true);
       } catch (erreurInitialisation) {

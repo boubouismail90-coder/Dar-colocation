@@ -1,98 +1,60 @@
-
 import { createSlice } from '@reduxjs/toolkit';
 
-const initialState = {
-  taches: [],
-};
+const initialState = { taches: [] };
 
 const choresSlice = createSlice({
   name: 'chores',
   initialState,
-
   reducers: {
-    // Ajouter une tâche
+    // Ajoute une tâche complète et commence avec le statut « à faire ».
     ajouterTache: (state, action) => {
-      const {
-        id,
-        titre,
-        description,
-        membreId,
-        dateEcheance,
-      } = action.payload || {};
-
-      if (!id || !titre?.trim() || !membreId) {
-        return;
-      }
-
-      const existe = state.taches.some(
-        (tache) => tache.id === id
-      );
-
-      if (existe) return;
+      const tache = action.payload;
+      if (!tache?.id || !tache.titre?.trim() || !tache.membreId) return;
+      if (state.taches.some((item) => item.id === tache.id)) return;
 
       state.taches.push({
-        id,
-        titre: titre.trim(),
-        description: description?.trim() || '',
-        membreId,
-        dateEcheance: dateEcheance || null,
+        id: tache.id,
+        titre: tache.titre.trim(),
+        description: tache.description?.trim() || '',
+        membreId: tache.membreId,
+        dateEcheance: tache.dateEcheance || null,
         terminee: false,
         dateCreation: new Date().toISOString(),
       });
     },
 
-    // Modifier les champs d'une tache sans changer sa date de creation.
+    // Cherche une tâche avec son id puis change ses champs.
     modifierTache: (state, action) => {
-      const { id, titre, description, membreId, dateEcheance } =
-        action.payload || {};
-      const tache = state.taches.find((item) => item.id === id);
+      const changements = action.payload;
+      const tache = state.taches.find((item) => item.id === changements.id);
+      if (!tache || !changements.titre?.trim() || !changements.membreId) return;
 
-      if (!tache || !titre?.trim() || !membreId) return;
-
-      tache.titre = titre.trim();
-      tache.description = description?.trim() || '';
-      tache.membreId = membreId;
-      tache.dateEcheance = dateEcheance?.trim() || null;
+      tache.titre = changements.titre.trim();
+      tache.description = changements.description?.trim() || '';
+      tache.membreId = changements.membreId;
+      tache.dateEcheance = changements.dateEcheance || null;
     },
 
-    // Supprimer une tâche
     supprimerTache: (state, action) => {
-      state.taches = state.taches.filter(
-        (tache) => tache.id !== action.payload
-      );
+      state.taches = state.taches.filter((item) => item.id !== action.payload);
     },
 
-    // Marquer une tâche comme terminée
     validerTache: (state, action) => {
-      const tache = state.taches.find(
-        (item) => item.id === action.payload
-      );
-
-      if (tache) {
-        tache.terminee = true;
-      }
+      const tache = state.taches.find((item) => item.id === action.payload);
+      if (tache) tache.terminee = true;
     },
 
-    // Réouvrir une tâche
     reouvrirTache: (state, action) => {
-      const tache = state.taches.find(
-        (item) => item.id === action.payload
-      );
-
-      if (tache) {
-        tache.terminee = false;
-      }
+      const tache = state.taches.find((item) => item.id === action.payload);
+      if (tache) tache.terminee = false;
     },
 
-    // Restaurer les données sauvegardées
+    // Remet dans Redux les tâches lues depuis SQLite.
     hydraterChores: (state, action) => {
-      const donnees = action.payload;
-
-      if (Array.isArray(donnees)) {
-        state.taches = donnees;
-      } else if (Array.isArray(donnees?.taches)) {
-        state.taches = donnees.taches;
-      }
+      const taches = Array.isArray(action.payload)
+        ? action.payload
+        : action.payload?.taches;
+      if (Array.isArray(taches)) state.taches = taches;
     },
   },
 });

@@ -1,76 +1,62 @@
-# Module Ménage
+# Interface Ménage — explication simple
 
-Ce module permet aux colocataires de gérer leurs tâches de ménage depuis l’onglet **Ménage**.
+## À quoi sert cette interface ?
 
-## Architecture
+Elle aide les colocataires à organiser les tâches de la maison. On peut créer
+une tâche, choisir son responsable, ajouter une date limite, la terminer, la
+modifier ou la supprimer.
 
-- `choresSlice.js` contient la liste `taches` et les reducers Redux pour créer, modifier, supprimer, terminer, rouvrir et restaurer une tâche.
-- `screens/MenageScreen.js` affiche le formulaire, les filtres et les cartes. Il lit Redux avec `useSelector` et envoie les actions avec `useDispatch`.
-- `../../store/store.js` enregistre le reducer sous `state.chores` et sauvegarde cette partie de l’état dans AsyncStorage.
-- `../../../App.js` charge `dar/chores` au démarrage, avant d’afficher les écrans.
-- `../../navigation/RootNavigator.js` relie le tab Ménage à `MenageScreen`.
+## Ce qu’on voit à l’écran
 
-## Données d’une tâche
+- Un résumé du nombre de tâches **à faire** et **terminées**.
+- Un bouton **+** qui ouvre le formulaire.
+- Un formulaire avec titre, description, responsable et date facultative.
+- Trois filtres : **Toutes**, **À faire**, **Terminées**.
+- Une carte par tâche, avec les boutons terminer/rouvrir, modifier et supprimer.
+- Un appui sur le titre affiche les détails.
+
+La date se saisit simplement au format `JJ/MM/AAAA`, par exemple `25/12/2026`.
+Quand on laisse le champ vide, la tâche n’a pas de date limite. Le responsable
+est proposé à tour de rôle parmi les colocataires.
+
+## Fichiers et responsabilités
+
+- `screens/MenageScreen.js` : affiche l’interface et gère temporairement les
+  valeurs du formulaire avec `useState`.
+- `choresSlice.js` : contient la liste des tâches et les règles pour les
+  ajouter, modifier, supprimer, terminer, rouvrir et restaurer.
+- `src/store/store.js` : enregistre `choresSlice` dans Redux et demande la
+  sauvegarde des données.
+- `src/store/storage.js` et `src/store/database.js` : sauvegardent et lisent
+  les données dans SQLite sur l’appareil.
+- `src/navigation/RootNavigator.js` : relie l’onglet **Ménage** à l’écran.
+
+## Forme d’une tâche
 
 ```js
 {
-  id: 'identifiant unique',
+  id: 'identifiant',
   titre: 'Nettoyer la cuisine',
   description: 'Essuyer le plan de travail',
-  membreId: 'identifiant venant de state.group.groupe.membres',
-  dateEcheance: '2026-12-31', // ou null
+  membreId: 'identifiant-du-colocataire',
+  dateEcheance: '2026-12-25', // ou null
   terminee: false,
-  dateCreation: '2026-12-25T12:00:00.000Z'
+  dateCreation: '2026-12-20T10:00:00.000Z'
 }
 ```
 
-L’interface ne maintient pas sa propre copie des membres. Elle retrouve le nom affiché en cherchant `membreId` dans `state.group.groupe.membres`. Si un membre est retiré après l’attribution, sa tâche reste présente et indique « Membre indisponible ».
+## Parcours des données
 
-## Actions Redux
+1. La personne remplit le formulaire dans `MenageScreen.js`.
+2. Le bouton **Ajouter la tâche** envoie les valeurs avec `dispatch`.
+3. `choresSlice.js` vérifie le titre et le responsable, puis modifie la liste.
+4. Redux met l’écran à jour et `store.js` demande l’écriture dans SQLite.
+5. Au prochain lancement, `App.js` relit les tâches et les restaure dans Redux.
 
-| Action | Rôle |
-| --- | --- |
-| `ajouterTache(payload)` | Ajoute une tâche valide avec son état initial et sa date de création. |
-| `modifierTache(payload)` | Met à jour le titre, la description, le membre et l’échéance; garde la date de création et l’état. |
-| `supprimerTache(id)` | Retire la tâche portant cet identifiant. |
-| `validerTache(id)` | Passe `terminee` à `true`. |
-| `reouvrirTache(id)` | Passe `terminee` à `false`. |
-| `hydraterChores(donnees)` | Restaure les tâches venant du stockage. |
+## Présentation orale possible
 
-Redux Toolkit utilise Immer : les reducers peuvent écrire comme `tache.terminee = true`; Immer produit une nouvelle version immuable de l’état.
-
-## Sauvegarde et chargement
-
-Le helper partagé `sauvegarderSlice` transforme l’objet en JSON et l’écrit sous `dar/chores`. `chargerSlice('chores')` lit la même clé et transforme le JSON en objet. `App.js` attend les trois lectures avant le rendu de la navigation, puis restaure chores en premier. Cela évite qu’une autre action de restauration fasse sauvegarder `taches: []` avant la lecture des tâches enregistrées. La souscription du store sauvegarde ensuite les slices après chaque action Redux.
-
-## Flux des données
-
-```text
-Interaction (formulaire, filtre, bouton d’état)
-                    ↓
-MenageScreen (état local du formulaire + dispatch)
-                    ↓
-choresSlice (reducer correspondant)
-                    ↓
-Redux Store: state.chores.taches
-             ↙                       ↘
-      écran actualisé          store.subscribe()
-                                      ↓
-                         sauvegarderSlice('chores', ...)
-                                      ↓
-                         AsyncStorage: dar/chores
-```
-
-L’écran lit aussi `state.group.groupe.membres` pour les choix d’attribution et le nom du membre sur chaque tâche.
-
-## Vérifications manuelles
-
-1. Se connecter, ouvrir **Groupe**, créer une colocation et ajouter au moins un membre.
-2. Ouvrir **Ménage**, créer une tâche avec titre, description, membre et échéance facultative.
-3. Toucher le titre pour afficher les détails; utiliser le crayon pour modifier et la corbeille pour demander confirmation puis supprimer.
-4. Toucher le cercle pour terminer la tâche; toucher la coche pour la rouvrir.
-5. Essayer les filtres **Toutes**, **À faire** et **Terminées**, y compris lorsqu’un filtre ne contient aucune tâche.
-6. Fermer puis relancer l’application et vérifier que les tâches sont toujours présentes.
-7. Vérifier le cas sans groupe/membre : le formulaire explique où ajouter un membre et n’enregistre pas une attribution invalide.
-
-Ces étapes décrivent les vérifications à effectuer sur appareil ou simulateur; elles ne signifient pas qu’un test manuel a déjà été exécuté.
+« Mon interface Ménage permet de répartir les tâches entre les colocataires.
+L’écran gère le formulaire et les filtres. Redux conserve la liste et change
+l’état d’une tâche quand on l’ajoute, la modifie, la termine ou la supprime.
+Enfin, SQLite garde les tâches localement pour les retrouver après fermeture
+de l’application. »
