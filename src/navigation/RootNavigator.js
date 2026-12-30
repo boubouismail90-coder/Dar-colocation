@@ -8,11 +8,14 @@ import { Ionicons } from '@expo/vector-icons';
 import ConnexionScreen from '../features/auth/screens/ConnexionScreen';
 import InscriptionScreen from '../features/auth/screens/InscriptionScreen';
 import GroupeScreen from '../features/group/screens/GroupeScreen';
+import AccueilScreen from '../features/announcements/screens/AccueilScreen';
+import AjouterAnnonceScreen from '../features/announcements/screens/AjouterAnnonceScreen';
 import { colors } from '../theme/colors';
 import { spacing } from '../theme/spacing';
 
 const Tab = createBottomTabNavigator();
 const AuthStack = createNativeStackNavigator();
+const AccueilStack = createNativeStackNavigator();
 
 // Écran temporaire réutilisable en attendant que chaque membre code son module
 function EcranEnAttente({ route }) {
@@ -57,6 +60,29 @@ function AuthNavigator() {
   );
 }
 
+// Onglet Accueil : le tableau de bord + la page d'ajout d'une annonce
+function AccueilNavigator() {
+  return (
+    <AccueilStack.Navigator
+      screenOptions={{
+        headerStyle: { backgroundColor: colors.primary },
+        headerTintColor: colors.surface,
+      }}
+    >
+      <AccueilStack.Screen
+        name="TableauDeBord"
+        component={AccueilScreen}
+        options={{ title: 'Accueil' }}
+      />
+      <AccueilStack.Screen
+        name="AjouterAnnonce"
+        component={AjouterAnnonceScreen}
+        options={{ title: 'Nouvelle annonce' }}
+      />
+    </AccueilStack.Navigator>
+  );
+}
+
 function MainTabsNavigator() {
   return (
     <Tab.Navigator
@@ -73,7 +99,11 @@ function MainTabsNavigator() {
         },
       })}
     >
-      <Tab.Screen name="Accueil" component={EcranEnAttente} />
+      <Tab.Screen
+        name="Accueil"
+        component={AccueilNavigator}
+        options={{ headerShown: false }}
+      />
       <Tab.Screen name="Dépenses" component={EcranEnAttente} />
       <Tab.Screen name="Ménage" component={EcranEnAttente} />
       <Tab.Screen name="Courses" component={EcranEnAttente} />

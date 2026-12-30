@@ -6,6 +6,7 @@ import { store } from './src/store/store';
 import { chargerSlice } from './src/store/storage';
 import { hydraterAuth } from './src/features/auth/authSlice';
 import { hydraterGroup } from './src/features/group/groupSlice';
+import { hydraterAnnouncements } from './src/features/announcements/announcementsSlice';
 import RootNavigator from './src/navigation/RootNavigator';
 import { colors } from './src/theme/colors';
 
@@ -16,12 +17,16 @@ function AppContenu() {
     async function initialiserDonnees() {
       const authSauvegarde = await chargerSlice('auth');
       const groupSauvegarde = await chargerSlice('group');
+      const announcementsSauvegarde = await chargerSlice('announcements');
 
       if (authSauvegarde) {
         store.dispatch(hydraterAuth(authSauvegarde));
       }
       if (groupSauvegarde) {
         store.dispatch(hydraterGroup(groupSauvegarde));
+      }
+      if (announcementsSauvegarde) {
+        store.dispatch(hydraterAnnouncements(announcementsSauvegarde));
       }
 
       setPret(true);
