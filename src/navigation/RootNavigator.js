@@ -1,5 +1,4 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -23,18 +22,6 @@ const AuthStack = createNativeStackNavigator();
 const AccueilStack = createNativeStackNavigator();
 const CoursesStack = createNativeStackNavigator();
 const ExpensesStack = createNativeStackNavigator();
-
-// Écran temporaire réutilisable en attendant que chaque membre code son module
-function EcranEnAttente({ route }) {
-  return (
-    <View style={styles.container}>
-      <Text style={styles.titre}>{route.name}</Text>
-      <Text style={styles.sousTitre}>
-        Module prêt à être développé dans src/features/
-      </Text>
-    </View>
-  );
-}
 
 // Associe chaque nom d'onglet à son icône Ionicons (active / inactive)
 const ICONES_ONGLETS = {
@@ -198,24 +185,3 @@ export default function RootNavigator() {
     </NavigationContainer>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: spacing.lg,
-  },
-  titre: {
-    fontSize: 22,
-    fontWeight: 'bold',
-    color: colors.primary,
-    marginBottom: spacing.sm,
-  },
-  sousTitre: {
-    fontSize: 14,
-    color: colors.textMuted,
-    textAlign: 'center',
-  },
-});

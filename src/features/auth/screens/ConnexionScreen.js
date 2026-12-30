@@ -61,7 +61,7 @@ export default function ConnexionScreen({ navigation }) {
       });
       utilisateursLocaux = Array.from(comptesParId.values());
       dispatch(hydraterAuth({ utilisateur: null, utilisateurs: utilisateursLocaux }));
-    } catch (erreurLecture) {
+    } catch (_erreurLecture) {
       setErreur('Impossible de lire les comptes enregistrés. Réessaie.');
       return;
     }

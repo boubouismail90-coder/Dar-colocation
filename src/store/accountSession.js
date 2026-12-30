@@ -76,7 +76,7 @@ export function ouvrirSession(utilisateur) {
         chargerDonneesUtilisateur(utilisateur.id, 'shopping'),
         chargerDonneesUtilisateur(utilisateur.id, 'expenses'),
       ]);
-    } catch (erreur) {
+    } catch (_erreur) {
       throw new Error('Impossible de charger les données de ce compte. Réessayez.');
     }
 
