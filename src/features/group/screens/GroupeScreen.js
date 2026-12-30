@@ -10,8 +10,14 @@ import {
 } from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
 import { Ionicons } from '@expo/vector-icons';
-import { creerGroupe, ajouterMembre, supprimerMembre } from '../groupSlice';
-import { deconnecter } from '../../auth/authSlice';
+import {
+  creerGroupe,
+  ajouterMembre,
+  modifierGroupe,
+  modifierMembre,
+  supprimerMembre,
+} from '../groupSlice';
+import { terminerSession } from '../../../store/accountSession';
 import { colors } from '../../../theme/colors';
 import { spacing } from '../../../theme/spacing';
 
@@ -19,10 +25,24 @@ export default function GroupeScreen() {
   const dispatch = useDispatch();
   const utilisateur = useSelector((state) => state.auth.utilisateur);
   const groupe = useSelector((state) => state.group.groupe);
+  const membres = Array.isArray(groupe?.membres) ? groupe.membres : [];
 
   const [nomGroupe, setNomGroupe] = useState('');
   const [nomMembre, setNomMembre] = useState('');
+  const [editionNomGroupe, setEditionNomGroupe] = useState(false);
+  const [membreEnEditionId, setMembreEnEditionId] = useState(null);
   const [erreur, setErreur] = useState('');
+
+  const handleDeconnexion = async () => {
+    try {
+      await dispatch(terminerSession());
+    } catch (erreurSauvegarde) {
+      Alert.alert(
+        'Déconnexion impossible',
+        erreurSauvegarde.message || 'Les données n’ont pas pu être sauvegardées.'
+      );
+    }
+  };
 
   const handleCreerGroupe = () => {
     const nomPropre = nomGroupe.trim();
@@ -51,7 +71,7 @@ export default function GroupeScreen() {
       return;
     }
 
-    const existe = groupe?.membres?.some(
+    const existe = membres.some(
       (m) => m.nom.toLowerCase() === nomPropre.toLowerCase()
     );
     if (existe) {
@@ -69,6 +89,54 @@ export default function GroupeScreen() {
     setNomMembre('');
   };
 
+  const handleModifierNomGroupe = () => {
+    const nomPropre = nomGroupe.trim();
+    if (!nomPropre) {
+      setErreur('Veuillez entrer un nom de colocation.');
+      return;
+    }
+
+    dispatch(modifierGroupe({ nom: nomPropre }));
+    setNomGroupe('');
+    setEditionNomGroupe(false);
+    setErreur('');
+  };
+
+  const handleDemarrerEditionMembre = (membre) => {
+    setMembreEnEditionId(membre.id);
+    setNomMembre(membre.nom);
+    setErreur('');
+  };
+
+  const handleModifierMembre = () => {
+    const nomPropre = nomMembre.trim();
+    if (!nomPropre) {
+      setErreur('Veuillez entrer le nom du colocataire.');
+      return;
+    }
+
+    const existe = membres.some(
+      (membre) =>
+        membre.id !== membreEnEditionId &&
+        membre.nom.toLowerCase() === nomPropre.toLowerCase()
+    );
+    if (existe) {
+      setErreur('Ce colocataire est déjà dans le groupe.');
+      return;
+    }
+
+    dispatch(modifierMembre({ id: membreEnEditionId, nom: nomPropre }));
+    setMembreEnEditionId(null);
+    setNomMembre('');
+    setErreur('');
+  };
+
+  const annulerEditionMembre = () => {
+    setMembreEnEditionId(null);
+    setNomMembre('');
+    setErreur('');
+  };
+
   const handleSupprimerMembre = (id, nom) => {
     Alert.alert(
       'Supprimer',
@@ -78,7 +146,13 @@ export default function GroupeScreen() {
         {
           text: 'Supprimer',
           style: 'destructive',
-          onPress: () => dispatch(supprimerMembre(id)),
+          onPress: () => {
+            dispatch(supprimerMembre(id));
+            if (membreEnEditionId === id) {
+              setMembreEnEditionId(null);
+              setNomMembre('');
+            }
+          },
         },
       ]
     );
@@ -96,7 +170,7 @@ export default function GroupeScreen() {
         </View>
         <TouchableOpacity
           style={styles.boutonDeconnexion}
-          onPress={() => dispatch(deconnecter())}
+          onPress={handleDeconnexion}
         >
           <Ionicons name="log-out-outline" size={20} color={colors.danger || '#C62828'} />
         </TouchableOpacity>
@@ -111,6 +185,7 @@ export default function GroupeScreen() {
           <Text style={styles.sousTitre}>
             Donne un nom à ton logement pour inviter tes colocataires.
           </Text>
+          <Text style={styles.label}>Nom du groupe</Text>
           <TextInput
             style={styles.input}
             placeholder="Ex: Appartement Maarif"
@@ -126,30 +201,81 @@ export default function GroupeScreen() {
         /* Cas 2 : Groupe existant */
         <View style={styles.flex}>
           <View style={styles.carte}>
-            <Text style={styles.titre}>{groupe.nom}</Text>
+            <View style={styles.enteteGroupe}>
+              {editionNomGroupe ? (
+                <TextInput
+                  style={[styles.input, styles.inputNomGroupe]}
+                  placeholder="Nom du groupe"
+                  placeholderTextColor={colors.textMuted}
+                  value={nomGroupe}
+                  onChangeText={setNomGroupe}
+                  accessibilityLabel="Nom du groupe"
+                  returnKeyType="done"
+                  onSubmitEditing={handleModifierNomGroupe}
+                />
+              ) : (
+                <Text style={[styles.titre, styles.nomGroupe]}>{groupe.nom || 'Ma colocation'}</Text>
+              )}
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={editionNomGroupe ? 'Annuler la modification du groupe' : 'Modifier le nom du groupe'}
+                style={styles.boutonIcone}
+                onPress={() => {
+                  if (editionNomGroupe) {
+                    setEditionNomGroupe(false);
+                    setNomGroupe('');
+                    setErreur('');
+                  } else {
+                    setNomGroupe(groupe.nom || '');
+                    setEditionNomGroupe(true);
+                    setErreur('');
+                  }
+                }}
+              >
+                <Ionicons name={editionNomGroupe ? 'close' : 'create-outline'} size={20} color={colors.primary} />
+              </TouchableOpacity>
+            </View>
             <Text style={styles.sousTitre}>
-              {groupe.membres.length} colocataire(s)
+              {membres.length} colocataire(s)
             </Text>
+            {editionNomGroupe ? (
+              <TouchableOpacity style={styles.bouton} onPress={handleModifierNomGroupe}>
+                <Text style={styles.texteBouton}>Enregistrer le nom</Text>
+              </TouchableOpacity>
+            ) : null}
 
+            <Text style={styles.label}>
+              {membreEnEditionId ? 'Modifier un colocataire' : 'Ajouter un colocataire'}
+            </Text>
             <View style={styles.rowInput}>
               <TextInput
                 style={[styles.input, styles.inputFlex]}
-                placeholder="Nom du colocataire"
+                placeholder="Nom complet"
                 placeholderTextColor={colors.textMuted}
                 value={nomMembre}
                 onChangeText={setNomMembre}
+                accessibilityLabel={membreEnEditionId ? 'Modifier le nom du colocataire' : 'Nom du colocataire'}
+                returnKeyType="done"
+                onSubmitEditing={membreEnEditionId ? handleModifierMembre : handleAjouterMembre}
               />
               <TouchableOpacity
-                style={styles.boutonAjout}
-                onPress={handleAjouterMembre}
+                style={styles.boutonAjoutTexte}
+                onPress={membreEnEditionId ? handleModifierMembre : handleAjouterMembre}
               >
-                <Ionicons name="add" size={24} color={colors.surface} />
+                <Text style={styles.texteBouton}>
+                  {membreEnEditionId ? 'Enregistrer' : 'Ajouter'}
+                </Text>
               </TouchableOpacity>
             </View>
+            {membreEnEditionId ? (
+              <TouchableOpacity style={styles.boutonAnnulerEdition} onPress={annulerEditionMembre}>
+                <Text style={styles.texteAnnulerEdition}>Annuler la modification</Text>
+              </TouchableOpacity>
+            ) : null}
           </View>
 
           <FlatList
-            data={groupe.membres}
+            data={membres}
             keyExtractor={(item) => item.id}
             contentContainerStyle={styles.liste}
             ListEmptyComponent={
@@ -165,15 +291,28 @@ export default function GroupeScreen() {
                   />
                   <Text style={styles.membreNom}>{item.nom}</Text>
                 </View>
-                <TouchableOpacity
-                  onPress={() => handleSupprimerMembre(item.id, item.nom)}
-                >
-                  <Ionicons
-                    name="trash-outline"
-                    size={20}
-                    color={colors.danger || '#C62828'}
-                  />
-                </TouchableOpacity>
+                <View style={styles.actionsMembre}>
+                  <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel={`Modifier ${item.nom}`}
+                    style={styles.boutonActionMembre}
+                    onPress={() => handleDemarrerEditionMembre(item)}
+                  >
+                    <Ionicons name="create-outline" size={20} color={colors.primary} />
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel={`Supprimer ${item.nom}`}
+                    style={styles.boutonActionMembre}
+                    onPress={() => handleSupprimerMembre(item.id, item.nom)}
+                  >
+                    <Ionicons
+                      name="trash-outline"
+                      size={20}
+                      color={colors.danger || '#C62828'}
+                    />
+                  </TouchableOpacity>
+                </View>
               </View>
             )}
           />
@@ -198,7 +337,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: colors.surface,
     padding: spacing.md,
-    borderRadius: 12,
+    borderRadius: spacing.radiusMd,
+    borderWidth: 1,
+    borderColor: colors.border,
     marginBottom: spacing.md,
   },
   labelMuted: {
@@ -215,9 +356,34 @@ const styles = StyleSheet.create({
   },
   carte: {
     backgroundColor: colors.surface,
-    padding: spacing.md,
-    borderRadius: 12,
+    padding: spacing.lg,
+    borderRadius: spacing.radiusMd,
+    borderWidth: 1,
+    borderColor: colors.border,
     marginBottom: spacing.md,
+  },
+  enteteGroupe: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  nomGroupe: {
+    flex: 1,
+    marginBottom: spacing.xs,
+  },
+  inputNomGroupe: {
+    flex: 1,
+    marginBottom: spacing.sm,
+    fontSize: 18,
+    fontWeight: 'bold',
+  },
+  boutonIcone: {
+    padding: spacing.sm,
+  },
+  label: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: colors.text,
+    marginBottom: spacing.xs,
   },
   titre: {
     fontSize: 20,
@@ -232,12 +398,13 @@ const styles = StyleSheet.create({
   },
   input: {
     borderWidth: 1,
-    borderColor: colors.border || '#D9D9D9',
-    borderRadius: 8,
+    borderColor: colors.border,
+    borderRadius: spacing.radiusSm,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
+    paddingVertical: spacing.md,
     marginBottom: spacing.md,
-    color: colors.text || '#1A1A1A',
+    color: colors.text,
+    backgroundColor: '#FBFCFB',
   },
   rowInput: {
     flexDirection: 'row',
@@ -250,8 +417,9 @@ const styles = StyleSheet.create({
   },
   bouton: {
     backgroundColor: colors.primary,
-    paddingVertical: spacing.md,
-    borderRadius: 8,
+    minHeight: 48,
+    paddingVertical: spacing.sm,
+    borderRadius: spacing.radiusSm,
     alignItems: 'center',
   },
   boutonAjout: {
@@ -260,6 +428,22 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  boutonAjoutTexte: {
+    minHeight: 48,
+    backgroundColor: colors.primary,
+    paddingHorizontal: spacing.md,
+    borderRadius: spacing.radiusSm,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  boutonAnnulerEdition: {
+    alignSelf: 'flex-end',
+    paddingVertical: spacing.xs,
+  },
+  texteAnnulerEdition: {
+    color: colors.textMuted,
+    fontSize: 12,
   },
   texteBouton: {
     color: colors.surface,
@@ -281,8 +465,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: colors.surface,
     padding: spacing.md,
-    borderRadius: 10,
+    borderRadius: spacing.radiusMd,
+    borderWidth: 1,
+    borderColor: colors.border,
     marginBottom: spacing.sm,
+  },
+  actionsMembre: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  boutonActionMembre: {
+    padding: spacing.sm,
   },
   membreInfo: {
     flexDirection: 'row',

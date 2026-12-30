@@ -1,5 +1,9 @@
 import { createSlice } from '@reduxjs/toolkit';
 
+export function normaliserEmail(email) {
+  return typeof email === 'string' ? email.trim().toLowerCase() : '';
+}
+
 const initialState = {
   utilisateur: null,
   utilisateurs: [],
@@ -10,8 +14,15 @@ const authSlice = createSlice({
   initialState,
   reducers: {
     inscrire: (state, action) => {
-      state.utilisateurs.push(action.payload);
-      state.utilisateur = action.payload;
+      const email = normaliserEmail(action.payload?.email);
+      const existe = state.utilisateurs.some(
+        (utilisateur) => normaliserEmail(utilisateur.email) === email
+      );
+      if (!email || existe) return;
+
+      const utilisateur = { ...action.payload, email };
+      state.utilisateurs.push(utilisateur);
+      state.utilisateur = utilisateur;
     },
     connecter: (state, action) => {
       state.utilisateur = action.payload;

@@ -5,11 +5,12 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useSelector } from 'react-redux';
 import { Ionicons } from '@expo/vector-icons';
+import AccueilScreen from '../features/announcements/screens/AccueilScreen';
+import AjouterAnnonceScreen from '../features/announcements/screens/AjouterAnnonceScreen';
 import ConnexionScreen from '../features/auth/screens/ConnexionScreen';
 import InscriptionScreen from '../features/auth/screens/InscriptionScreen';
 import GroupeScreen from '../features/group/screens/GroupeScreen';
-import AccueilScreen from '../features/announcements/screens/AccueilScreen';
-import AjouterAnnonceScreen from '../features/announcements/screens/AjouterAnnonceScreen';
+import MenageScreen from '../features/chores/screens/MenageScreen';
 import { colors } from '../theme/colors';
 import { spacing } from '../theme/spacing';
 
@@ -42,8 +43,11 @@ function AuthNavigator() {
   return (
     <AuthStack.Navigator
       screenOptions={{
+        headerShown: false,
         headerStyle: { backgroundColor: colors.primary },
         headerTintColor: colors.surface,
+        headerTitleStyle: { fontSize: 16, fontWeight: '700' },
+        headerShadowVisible: false,
       }}
     >
       <AuthStack.Screen
@@ -60,13 +64,14 @@ function AuthNavigator() {
   );
 }
 
-// Onglet Accueil : le tableau de bord + la page d'ajout d'une annonce
 function AccueilNavigator() {
   return (
     <AccueilStack.Navigator
       screenOptions={{
         headerStyle: { backgroundColor: colors.primary },
         headerTintColor: colors.surface,
+        headerTitleStyle: { fontSize: 16, fontWeight: '700' },
+        headerShadowVisible: false,
       }}
     >
       <AccueilStack.Screen
@@ -89,9 +94,19 @@ function MainTabsNavigator() {
       screenOptions={({ route }) => ({
         headerStyle: { backgroundColor: colors.primary },
         headerTintColor: colors.surface,
+        headerTitleStyle: { fontSize: 16, fontWeight: '700' },
+        headerShadowVisible: false,
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textMuted,
-        tabBarStyle: { backgroundColor: colors.surface },
+        tabBarStyle: {
+          backgroundColor: colors.surface,
+          borderTopColor: colors.border,
+          paddingTop: spacing.xs,
+          paddingBottom: spacing.sm,
+          elevation: 8,
+        },
+        tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
+        tabBarItemStyle: { paddingVertical: spacing.xs },
         tabBarIcon: ({ focused, color, size }) => {
           const icone = ICONES_ONGLETS[route.name];
           const nomIcone = focused ? icone.active : icone.inactive;
@@ -105,7 +120,7 @@ function MainTabsNavigator() {
         options={{ headerShown: false }}
       />
       <Tab.Screen name="Dépenses" component={EcranEnAttente} />
-      <Tab.Screen name="Ménage" component={EcranEnAttente} />
+      <Tab.Screen name="Ménage" component={MenageScreen} />
       <Tab.Screen name="Courses" component={EcranEnAttente} />
       <Tab.Screen name="Groupe" component={GroupeScreen} />
     </Tab.Navigator>
