@@ -14,7 +14,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { normaliserEmail } from '../authSlice';
 import { creerCompteAvecSession } from '../../../store/accountSession';
 import { colors } from '../../../theme/colors';
-import { spacing } from '../../../theme/spacing';
+import { shadows, spacing } from '../../../theme/spacing';
 
 function Champ({ icone, ...props }) {
   return (
@@ -181,28 +181,24 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   enTete: { alignItems: 'center', marginBottom: spacing.lg },
-  logo: { width: 52, height: 52, borderRadius: 18, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.sm },
-  surtitre: { fontSize: 11, fontWeight: '700', letterSpacing: 1.5, color: colors.primary, marginBottom: spacing.xs },
-  titre: { fontSize: 25, fontWeight: '700', color: colors.text },
+  logo: { width: 60, height: 60, borderRadius: 20, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.sm, ...shadows.button },
+  surtitre: { fontSize: 11, fontWeight: '800', letterSpacing: 1.8, color: colors.accent, marginBottom: spacing.xs },
+  titre: { fontSize: 26, fontWeight: '800', color: colors.text, letterSpacing: -0.3 },
   sousTitre: { fontSize: 14, color: colors.textMuted, marginTop: spacing.xs, textAlign: 'center' },
   carte: {
     backgroundColor: colors.surface,
-    borderRadius: 24,
+    borderRadius: spacing.radiusXl,
     borderWidth: 1,
     borderColor: colors.border,
     padding: spacing.lg,
-    shadowColor: '#163C2B',
-    shadowOffset: { width: 0, height: 9 },
-    shadowOpacity: 0.08,
-    shadowRadius: 18,
-    elevation: 3,
+    ...shadows.card,
   },
-  label: { fontSize: 13, fontWeight: '600', color: colors.text, marginBottom: spacing.xs },
-  champLigne: { minHeight: 50, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderWidth: 1, borderColor: colors.border, borderRadius: 13, backgroundColor: '#FBFCFB', paddingHorizontal: spacing.md, marginBottom: spacing.md },
+  label: { fontSize: 13, fontWeight: '700', color: colors.text, marginBottom: spacing.xs },
+  champLigne: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderWidth: 1, borderColor: colors.border, borderRadius: 14, backgroundColor: colors.surfaceAlt, paddingHorizontal: spacing.md, marginBottom: spacing.md },
   input: { flex: 1, minWidth: 0, paddingVertical: spacing.sm, color: colors.text, fontSize: 14 },
-  bouton: { minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, backgroundColor: colors.primary, borderRadius: 14, marginTop: spacing.xs },
+  bouton: { minHeight: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, backgroundColor: colors.primary, borderRadius: 15, marginTop: spacing.xs, ...shadows.button },
   texteBouton: { color: colors.surface, fontSize: 15, fontWeight: '700' },
-  erreurBoite: { flexDirection: 'row', gap: spacing.xs, alignItems: 'center', backgroundColor: '#FFF1F0', padding: spacing.sm, borderRadius: 10, marginBottom: spacing.md },
+  erreurBoite: { flexDirection: 'row', gap: spacing.xs, alignItems: 'center', backgroundColor: colors.dangerSoft, padding: spacing.sm, borderRadius: 12, marginBottom: spacing.md },
   erreur: { flex: 1, color: colors.danger, fontSize: 13 },
   separateur: { height: 1, backgroundColor: colors.border, marginTop: spacing.lg, marginBottom: spacing.md },
   lienContainer: { flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap' },

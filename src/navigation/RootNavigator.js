@@ -15,7 +15,7 @@ import FrigoScreen from '../features/shopping/screens/FrigoScreen';
 import DepensesScreen from '../features/expenses/screens/DepensesScreen';
 import AjouterDepenseScreen from '../features/expenses/screens/AjouterDepenseScreen';
 import { colors } from '../theme/colors';
-import { spacing } from '../theme/spacing';
+import { shadows, spacing } from '../theme/spacing';
 
 const Tab = createBottomTabNavigator();
 const AuthStack = createNativeStackNavigator();
@@ -135,19 +135,21 @@ function MainTabsNavigator() {
       screenOptions={({ route }) => ({
         headerStyle: { backgroundColor: colors.primary },
         headerTintColor: colors.surface,
-        headerTitleStyle: { fontSize: 16, fontWeight: '700' },
+        headerTitleStyle: { fontSize: 17, fontWeight: '700', letterSpacing: 0.2 },
         headerShadowVisible: false,
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textMuted,
         tabBarStyle: {
           backgroundColor: colors.surface,
+          borderTopWidth: 1,
           borderTopColor: colors.border,
+          height: 66,
           paddingTop: spacing.xs,
           paddingBottom: spacing.sm,
-          elevation: 8,
+          ...shadows.card,
         },
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
-        tabBarItemStyle: { paddingVertical: spacing.xs },
+        tabBarLabelStyle: { fontSize: 11, fontWeight: '700', marginTop: 2 },
+        tabBarItemStyle: { paddingVertical: 2 },
         tabBarIcon: ({ focused, color, size }) => {
           const icone = ICONES_ONGLETS[route.name];
           const nomIcone = focused ? icone.active : icone.inactive;

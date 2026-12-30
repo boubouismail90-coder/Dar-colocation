@@ -19,7 +19,7 @@ import {
 } from '../groupSlice';
 import { terminerSession } from '../../../store/accountSession';
 import { colors } from '../../../theme/colors';
-import { spacing } from '../../../theme/spacing';
+import { shadows, spacing } from '../../../theme/spacing';
 
 export default function GroupeScreen() {
   const dispatch = useDispatch();
@@ -340,32 +340,38 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: colors.surface,
+    backgroundColor: colors.primary,
     padding: spacing.md,
-    borderRadius: spacing.radiusMd,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderRadius: spacing.radiusLg,
     marginBottom: spacing.md,
+    ...shadows.button,
   },
   labelMuted: {
     fontSize: 12,
-    color: colors.textMuted,
+    color: colors.primaryLight,
   },
   nomUser: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: colors.primary,
+    fontSize: 18,
+    fontWeight: '800',
+    color: colors.white,
+    marginTop: 2,
   },
   boutonDeconnexion: {
-    padding: spacing.sm,
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   carte: {
     backgroundColor: colors.surface,
     padding: spacing.lg,
-    borderRadius: spacing.radiusMd,
+    borderRadius: spacing.radiusLg,
     borderWidth: 1,
     borderColor: colors.border,
     marginBottom: spacing.md,
+    ...shadows.card,
   },
   enteteGroupe: {
     flexDirection: 'row',
@@ -404,12 +410,12 @@ const styles = StyleSheet.create({
   input: {
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: spacing.radiusSm,
+    borderRadius: 12,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.md,
     marginBottom: spacing.md,
     color: colors.text,
-    backgroundColor: '#FBFCFB',
+    backgroundColor: colors.surfaceAlt,
   },
   rowInput: {
     flexDirection: 'row',
@@ -422,18 +428,21 @@ const styles = StyleSheet.create({
   },
   bouton: {
     backgroundColor: colors.primary,
-    minHeight: 48,
+    minHeight: 50,
     paddingVertical: spacing.sm,
-    borderRadius: spacing.radiusSm,
-    alignItems: 'center',
-  },
-  boutonAjoutTexte: {
-    minHeight: 48,
-    backgroundColor: colors.primary,
-    paddingHorizontal: spacing.md,
-    borderRadius: spacing.radiusSm,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
+    ...shadows.button,
+  },
+  boutonAjoutTexte: {
+    minHeight: 50,
+    backgroundColor: colors.primary,
+    paddingHorizontal: spacing.md,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...shadows.button,
   },
   boutonAnnulerEdition: {
     alignSelf: 'flex-end',
@@ -467,13 +476,17 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     marginBottom: spacing.sm,
+    ...shadows.card,
   },
   actionsMembre: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: spacing.xs,
   },
   boutonActionMembre: {
     padding: spacing.sm,
+    backgroundColor: colors.surfaceAlt,
+    borderRadius: 10,
   },
   membreInfo: {
     flexDirection: 'row',

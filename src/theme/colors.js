@@ -1,21 +1,22 @@
-// Palette commune de l'application Dar (Membre 1)
+// Palette moderne "Émeraude & Sable" de l'application Dar
 export const colors = {
-  primary: '#245A43',       // Vert principal imposé par le cahier des charges
-  primaryDark: '#1B4432',   // État pressé / accent foncé
-  primaryLight: '#E6F0EC',  // Fond doux pour badges ou éléments actifs
-  primarySoft: '#E6F0EC',   // Alias pour le module Dépenses
-  background: '#F7F8F7',    // Fond général de l'application
-  surface: '#FFFFFF',       // Cartes, champs, modales
-  surfaceAlt: '#F1F5F3',    // Surface secondaire légère
+  primary: '#0F4C3A',       // Vert émeraude profond (identité principale)
+  primaryDark: '#0A3629',   // Variante plus sombre pour les ombres/accents
+  primaryLight: '#E4F2EC',  // Fond sauge doux (badges, icônes, sélections)
+  primarySoft: '#E4F2EC',   // Alias utilisé dans le module Dépenses
+  accent: '#C98A2E',        // Touche dorée chaleureuse
+  background: '#F3F5F2',    // Fond général pierre claire chaleureuse
+  surface: '#FFFFFF',       // Cartes et modales
+  surfaceAlt: '#F4F7F5',    // Fond léger pour champs de saisie et zones secondaires
   white: '#FFFFFF',
-  text: '#1A2420',          // Texte principal
-  textMuted: '#5C6B64',     // Texte secondaire / labels
-  border: '#DCE3DF',        // Bordures légères
-  borderStrong: '#C2CEC8',  // Bordures accentuées
-  success: '#1E7E4B',       // États valides / frigo > 3 jours
-  successSoft: '#E3F5EB',
-  warning: '#D97706',       // Alerte / frigo <= 3 jours
-  warningSoft: '#FEF3C7',
-  danger: '#C62828',        // Erreurs / produits périmés
-  dangerSoft: '#FEE2E2',
+  text: '#0F1D17',          // Texte principal (contraste élevé)
+  textMuted: '#566A61',     // Texte secondaire / métadonnées
+  border: '#D8E2DC',        // Bordure discrète
+  borderStrong: '#BACAC2',  // Bordure accentuée
+  success: '#16804A',       // Valide / frigo > 3 jours
+  successSoft: '#E0F4EA',
+  warning: '#C27012',       // Alerte / frigo <= 3 jours
+  warningSoft: '#FEF1DC',
+  danger: '#C22E2E',        // Erreur / suppression / produit périmé
+  dangerSoft: '#FDEAEA',
 };

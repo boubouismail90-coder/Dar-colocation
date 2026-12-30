@@ -12,7 +12,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import CarteStat from '../../../components/CarteStat';
 import { supprimerAnnonce } from '../announcementsSlice';
 import { colors } from '../../../theme/colors';
-import { spacing } from '../../../theme/spacing';
+import { shadows, spacing } from '../../../theme/spacing';
 
 const LISTE_VIDE = [];
 const NON_DISPONIBLE = { valeur: '—', detail: 'Bientôt disponible' };
@@ -190,27 +190,27 @@ export default function AccueilScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   contenu: { width: '100%', maxWidth: 700, alignSelf: 'center', padding: spacing.md, paddingBottom: spacing.xl },
-  enteteAccueil: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginBottom: spacing.lg },
-  avatar: { width: 48, height: 48, borderRadius: 16, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
+  enteteAccueil: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, backgroundColor: colors.primary, borderRadius: spacing.radiusLg, padding: spacing.md, marginBottom: spacing.md, ...shadows.button },
+  avatar: { width: 48, height: 48, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.18)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.28)', alignItems: 'center', justifyContent: 'center' },
   salutation: { flex: 1 },
-  bonjour: { fontSize: 21, fontWeight: '700', color: colors.text },
-  sousTitre: { fontSize: 13, color: colors.textMuted, marginTop: spacing.xs },
+  bonjour: { fontSize: 20, fontWeight: '800', color: colors.white, letterSpacing: -0.2 },
+  sousTitre: { fontSize: 13, color: colors.primaryLight, marginTop: 2 },
   ligne: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.sm },
   enteteAnnonces: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm, marginTop: spacing.lg, marginBottom: spacing.md },
-  titreSection: { fontSize: 19, fontWeight: '700', color: colors.text },
-  aideSection: { color: colors.textMuted, fontSize: 12, marginTop: 3 },
-  boutonAjout: { minHeight: 42, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, backgroundColor: colors.primary, borderRadius: 12, paddingHorizontal: spacing.md },
+  titreSection: { fontSize: 19, fontWeight: '800', color: colors.text, letterSpacing: -0.2 },
+  aideSection: { color: colors.textMuted, fontSize: 12, marginTop: 2 },
+  boutonAjout: { minHeight: 42, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, backgroundColor: colors.primary, borderRadius: spacing.radiusFull, paddingHorizontal: spacing.md, ...shadows.button },
   texteBouton: { color: colors.surface, fontSize: 13, fontWeight: '700' },
-  annonce: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: spacing.radiusMd, padding: spacing.md, marginBottom: spacing.sm },
+  annonce: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: spacing.radiusMd, padding: spacing.md, marginBottom: spacing.sm, ...shadows.card },
   annonceEntete: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.sm },
-  annonceIcone: { width: 34, height: 34, borderRadius: 11, backgroundColor: colors.primaryLight, alignItems: 'center', justifyContent: 'center' },
+  annonceIcone: { width: 36, height: 36, borderRadius: 12, backgroundColor: colors.primaryLight, alignItems: 'center', justifyContent: 'center' },
   annonceTitre: { flex: 1, fontSize: 15, fontWeight: '700', color: colors.text },
   annonceMessage: { color: colors.text, fontSize: 14, lineHeight: 21, marginBottom: spacing.md },
   annoncePied: { flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: colors.border, paddingTop: spacing.sm },
-  annonceAuteur: { color: colors.primary, fontSize: 12, fontWeight: '600' },
+  annonceAuteur: { color: colors.primary, fontSize: 12, fontWeight: '700' },
   annonceDate: { color: colors.textMuted, fontSize: 12 },
-  videCarte: { alignItems: 'center', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: spacing.radiusMd, padding: spacing.lg },
-  videIcone: { width: 46, height: 46, borderRadius: 16, backgroundColor: colors.primaryLight, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.sm },
+  videCarte: { alignItems: 'center', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: spacing.radiusMd, padding: spacing.xl, ...shadows.card },
+  videIcone: { width: 52, height: 52, borderRadius: 18, backgroundColor: colors.primaryLight, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.sm },
   videTitre: { color: colors.text, fontSize: 14, fontWeight: '700' },
   vide: { textAlign: 'center', color: colors.textMuted, fontSize: 12, marginTop: spacing.xs },
 });

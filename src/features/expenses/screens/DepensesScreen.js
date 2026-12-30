@@ -20,7 +20,7 @@ import {
 import { trouverCategorie } from '../categories';
 import { annulerRappelEcheance } from '../services/rappelsService';
 import { colors } from '../../../theme/colors';
-import { spacing } from '../../../theme/spacing';
+import { shadows, spacing } from '../../../theme/spacing';
 
 const LISTE_VIDE = [];
 
@@ -413,39 +413,43 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: spacing.md,
   },
-  titrePage: { fontSize: 22, fontWeight: 'bold', color: colors.text },
+  titrePage: { fontSize: 24, fontWeight: '800', color: colors.text, letterSpacing: -0.3 },
   sousTitre: { fontSize: 13, color: colors.textMuted, marginTop: 2 },
   boutonAjouter: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 48,
+    height: 48,
+    borderRadius: 16,
     backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
+    ...shadows.button,
   },
 
   carteTotal: {
     backgroundColor: colors.primary,
-    borderRadius: spacing.radiusMd,
-    padding: spacing.md,
+    borderRadius: spacing.radiusLg,
+    padding: spacing.lg,
     marginBottom: spacing.md,
+    ...shadows.button,
   },
-  labelTotal: { fontSize: 13, color: colors.primaryLight },
+  labelTotal: { fontSize: 12, fontWeight: '600', color: colors.primaryLight, textTransform: 'uppercase', letterSpacing: 0.8 },
   valeurTotal: {
-    fontSize: 26,
-    fontWeight: 'bold',
+    fontSize: 30,
+    fontWeight: '800',
     color: colors.white,
     marginVertical: spacing.xs,
+    letterSpacing: -0.5,
   },
   detailTotal: { fontSize: 12, color: colors.primaryLight },
 
   carteSection: {
     backgroundColor: colors.surface,
-    borderRadius: spacing.radiusMd,
+    borderRadius: spacing.radiusLg,
     borderWidth: 1,
     borderColor: colors.border,
     padding: spacing.md,
     marginBottom: spacing.md,
+    ...shadows.card,
   },
   titreSection: {
     fontSize: 16,
@@ -523,11 +527,12 @@ const styles = StyleSheet.create({
     borderRadius: spacing.radiusMd,
     padding: spacing.md,
     marginBottom: spacing.sm,
+    ...shadows.card,
   },
   iconeCategorie: {
-    width: 40,
-    height: 40,
-    borderRadius: spacing.radiusSm,
+    width: 44,
+    height: 44,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -564,8 +569,9 @@ const styles = StyleSheet.create({
   },
   modale: {
     backgroundColor: colors.surface,
-    borderRadius: spacing.radiusMd,
+    borderRadius: spacing.radiusLg,
     padding: spacing.lg,
+    ...shadows.card,
   },
   titreModale: { fontSize: 17, fontWeight: 'bold', color: colors.text },
   texteModale: { fontSize: 14, color: colors.textMuted, marginVertical: spacing.md },

@@ -17,7 +17,7 @@ import { CATEGORIES } from '../categories';
 import { obtenirTauxChangeDetaille } from '../services/exchangeRateService';
 import { programmerRappelEcheance } from '../services/rappelsService';
 import { colors } from '../../../theme/colors';
-import { spacing } from '../../../theme/spacing';
+import { shadows, spacing } from '../../../theme/spacing';
 
 const DEVISES = ['MAD', 'EUR'];
 const LISTE_VIDE = [];
@@ -505,11 +505,12 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: spacing.radiusSm,
+    borderRadius: 12,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     color: colors.text,
     marginBottom: spacing.xs,
+    minHeight: 48,
   },
 
   ligneArticle: {
@@ -531,11 +532,13 @@ const styles = StyleSheet.create({
 
   carteTotal: {
     backgroundColor: colors.primaryLight,
-    borderRadius: spacing.radiusSm,
+    borderRadius: spacing.radiusMd,
+    borderWidth: 1,
+    borderColor: colors.border,
     padding: spacing.md,
     marginVertical: spacing.sm,
   },
-  labelTotal: { fontSize: 16, fontWeight: 'bold', color: colors.primary },
+  labelTotal: { fontSize: 18, fontWeight: '800', color: colors.primary },
   detailConversion: { fontSize: 12, color: colors.textMuted, marginTop: 2 },
 
   rangeeChips: {
@@ -563,10 +566,13 @@ const styles = StyleSheet.create({
 
   bouton: {
     backgroundColor: colors.primary,
-    borderRadius: spacing.radiusSm,
+    borderRadius: 14,
     paddingVertical: spacing.md,
+    minHeight: 54,
+    justifyContent: 'center',
     alignItems: 'center',
     marginTop: spacing.lg,
+    ...shadows.button,
   },
   boutonDesactive: { opacity: 0.7 },
   texteBouton: { color: colors.white, fontSize: 16, fontWeight: 'bold' },

@@ -12,7 +12,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { Ionicons } from '@expo/vector-icons';
 import { ajouterProduitFrigo, supprimerProduitFrigo } from '../shoppingSlice';
 import { colors } from '../../../theme/colors';
-import { spacing } from '../../../theme/spacing';
+import { shadows, spacing } from '../../../theme/spacing';
 
 const FRIGO_VIDE = [];
 
@@ -190,31 +190,36 @@ const styles = StyleSheet.create({
     padding: spacing.md,
   },
   titre: {
-    fontSize: 22,
-    fontWeight: 'bold',
-    color: colors.primary,
+    fontSize: 24,
+    fontWeight: '800',
+    color: colors.text,
+    letterSpacing: -0.3,
   },
   sousTitre: {
     fontSize: 13,
     color: colors.textMuted,
-    marginTop: spacing.xs,
+    marginTop: 2,
     marginBottom: spacing.md,
   },
   carte: {
     backgroundColor: colors.surface,
-    borderRadius: spacing.radiusMd,
+    borderRadius: spacing.radiusLg,
+    borderWidth: 1,
+    borderColor: colors.border,
     padding: spacing.md,
     marginBottom: spacing.md,
+    ...shadows.card,
   },
   input: {
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: spacing.radiusSm,
+    borderRadius: 12,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     marginBottom: spacing.sm,
     color: colors.text,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.surfaceAlt,
+    minHeight: 46,
   },
   erreur: {
     color: colors.danger,
@@ -223,9 +228,12 @@ const styles = StyleSheet.create({
   },
   bouton: {
     backgroundColor: colors.primary,
-    borderRadius: spacing.radiusSm,
+    borderRadius: 12,
+    minHeight: 48,
     paddingVertical: spacing.md,
     alignItems: 'center',
+    justifyContent: 'center',
+    ...shadows.button,
   },
   texteBouton: {
     color: colors.surface,
@@ -239,10 +247,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
     borderRadius: spacing.radiusMd,
-    borderLeftWidth: spacing.xs,
+    borderLeftWidth: 5,
     padding: spacing.md,
     marginBottom: spacing.sm,
+    ...shadows.card,
   },
   produitTexte: {
     flex: 1,

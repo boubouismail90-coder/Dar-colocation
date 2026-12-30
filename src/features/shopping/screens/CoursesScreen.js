@@ -17,7 +17,7 @@ import {
   viderArticlesAchetes,
 } from '../shoppingSlice';
 import { colors } from '../../../theme/colors';
-import { spacing } from '../../../theme/spacing';
+import { shadows, spacing } from '../../../theme/spacing';
 
 // Tableaux vides constants : évitent les warnings Redux
 const ARTICLES_VIDES = [];
@@ -208,14 +208,15 @@ const styles = StyleSheet.create({
     padding: spacing.md,
   },
   titre: {
-    fontSize: 22,
-    fontWeight: 'bold',
-    color: colors.primary,
+    fontSize: 24,
+    fontWeight: '800',
+    color: colors.text,
+    letterSpacing: -0.3,
   },
   sousTitre: {
-    fontSize: 14,
+    fontSize: 13,
     color: colors.textMuted,
-    marginTop: spacing.xs,
+    marginTop: 2,
     marginBottom: spacing.md,
   },
   boutonFrigo: {
@@ -223,27 +224,36 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.xs,
     alignSelf: 'flex-start',
+    backgroundColor: colors.primaryLight,
+    borderRadius: spacing.radiusFull,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
     marginBottom: spacing.md,
   },
   texteFrigo: {
     color: colors.primary,
-    fontWeight: '600',
+    fontWeight: '700',
+    fontSize: 13,
   },
   carte: {
     backgroundColor: colors.surface,
-    borderRadius: spacing.radiusMd,
+    borderRadius: spacing.radiusLg,
+    borderWidth: 1,
+    borderColor: colors.border,
     padding: spacing.md,
     marginBottom: spacing.md,
+    ...shadows.card,
   },
   input: {
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: spacing.radiusSm,
+    borderRadius: 12,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     marginBottom: spacing.sm,
     color: colors.text,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.surfaceAlt,
+    minHeight: 46,
   },
   rowInput: {
     flexDirection: 'row',
@@ -261,8 +271,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: spacing.xs,
     backgroundColor: colors.primary,
-    borderRadius: spacing.radiusSm,
+    borderRadius: 12,
+    minHeight: 46,
     paddingVertical: spacing.sm,
+    ...shadows.button,
   },
   texteBouton: {
     color: colors.surface,
@@ -289,9 +301,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
     borderRadius: spacing.radiusMd,
     padding: spacing.md,
     marginBottom: spacing.sm,
+    ...shadows.card,
   },
   articleInfos: {
     flex: 1,

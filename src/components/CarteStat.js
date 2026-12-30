@@ -2,7 +2,7 @@ import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../theme/colors';
-import { spacing } from '../theme/spacing';
+import { shadows, spacing } from '../theme/spacing';
 
 export default function CarteStat({
   icone,
@@ -19,14 +19,16 @@ export default function CarteStat({
       style={styles.carte}
       onPress={onPress}
       disabled={!onPress}
-      activeOpacity={0.78}
+      activeOpacity={0.8}
     >
       <View style={styles.entete}>
-        <Ionicons name={icone} size={20} color={couleur} />
+        <View style={[styles.iconeBadge, { backgroundColor: `${couleur}18` }]}>
+          <Ionicons name={icone} size={18} color={couleur} />
+        </View>
         <Text style={styles.titre} numberOfLines={1}>{titre}</Text>
       </View>
       <Text style={[styles.valeur, { color: couleur }]} numberOfLines={1}>{valeur}</Text>
-      {detail ? <Text style={styles.detail}>{detail}</Text> : null}
+      {detail ? <Text style={styles.detail} numberOfLines={1}>{detail}</Text> : null}
     </TouchableOpacity>
   );
 }
@@ -40,6 +42,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderRadius: spacing.radiusMd,
     padding: spacing.md,
+    ...shadows.card,
   },
   entete: {
     flexDirection: 'row',
@@ -47,7 +50,14 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     marginBottom: spacing.sm,
   },
-  titre: { flex: 1, fontSize: 13, color: colors.textMuted },
-  valeur: { fontSize: 22, fontWeight: 'bold' },
-  detail: { fontSize: 12, color: colors.textMuted, marginTop: spacing.xs },
+  iconeBadge: {
+    width: 34,
+    height: 34,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  titre: { flex: 1, fontSize: 13, fontWeight: '600', color: colors.textMuted },
+  valeur: { fontSize: 22, fontWeight: '800', letterSpacing: -0.3 },
+  detail: { fontSize: 12, color: colors.textMuted, marginTop: 4 },
 });
