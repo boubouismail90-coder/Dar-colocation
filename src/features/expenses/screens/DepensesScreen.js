@@ -8,7 +8,6 @@ import {
   TextInput,
   TouchableOpacity,
   View,
-  useWindowDimensions,
 } from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
 import { Ionicons } from '@expo/vector-icons';
@@ -20,32 +19,26 @@ import {
 } from '../utils/calculSoldes';
 import { trouverCategorie } from '../categories';
 import { annulerRappelEcheance } from '../services/rappelsService';
-import { retirerRappelGroupe } from '../../../services/notificationsApi';
 import { colors } from '../../../theme/colors';
 import { spacing } from '../../../theme/spacing';
-import { shadows } from '../../../theme/shadows';
-import { typography } from '../../../theme/typography';
 
-const MEMBRES_VIDES = [];
-const DEPENSES_VIDES = [];
+const LISTE_VIDE = [];
 
 const PERIODES = [
-  { id: 'semaine', label: 'Cette semaine' },
+  { id: 'toutes', label: 'Toutes' },
   { id: 'mois', label: 'Ce mois' },
-  { id: 'toutes', label: 'Toutes les dépenses' },
+  { id: 'semaine', label: 'Cette semaine' },
 ];
 
-const formatMontant = (montant, devise = 'MAD') => {
+// Formate un nombre avec deux décimales et la devise (ex : "120,00 MAD")
+function formaterMontant(montant, devise = 'MAD') {
   const valeur = Number(montant);
-  if (!Number.isFinite(valeur)) return `0 ${devise}`;
+  if (!Number.isFinite(valeur)) return `0,00 ${devise}`;
+  return `${valeur.toFixed(2).replace('.', ',')} ${devise}`;
+}
 
-  return `${new Intl.NumberFormat('fr-FR', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(valeur)} ${devise}`;
-};
-
-const formatDate = (dateISO) => {
+// Formate une date ISO en français (ex : "30 déc. 2026")
+function formaterDate(dateISO) {
   const date = new Date(dateISO);
   if (Number.isNaN(date.getTime())) return 'Date inconnue';
   return date.toLocaleDateString('fr-FR', {
@@ -53,152 +46,149 @@ const formatDate = (dateISO) => {
     month: 'short',
     year: 'numeric',
   });
-};
+}
 
-const montantEnMAD = (depense) => {
-  const montantMAD = Number(depense.montantMAD);
-  if (Number.isFinite(montantMAD) && montantMAD > 0) return montantMAD;
+// Récupère le montant équivalent en MAD d'une dépense
+function montantEnMAD(depense) {
+  const valeur = Number(depense.montantMAD);
+  if (Number.isFinite(valeur) && valeur > 0) return valeur;
   return depense.devise === 'MAD' ? Number(depense.montant) || 0 : 0;
-};
+}
 
 export default function DepensesScreen({ navigation }) {
   const dispatch = useDispatch();
-  const { width } = useWindowDimensions();
-  const estDesktop = width >= spacing.desktopBreakpoint;
+  const depenses = useSelector(
+    (state) => state.expenses?.depenses ?? LISTE_VIDE
+  );
+  const groupe = useSelector((state) => state.group?.groupe);
+  const membres = useSelector(
+    (state) => state.group.groupe?.membres ?? LISTE_VIDE
+  );
+
+  // Filtres et confirmation de suppression
   const [recherche, setRecherche] = useState('');
   const [periode, setPeriode] = useState('toutes');
   const [categorieFiltre, setCategorieFiltre] = useState('Toutes');
   const [depenseASupprimer, setDepenseASupprimer] = useState(null);
 
-  const depenses = useSelector(
-    (state) => state.expenses?.depenses ?? DEPENSES_VIDES
-  );
-  const groupe = useSelector((state) => state.group?.groupe);
-  const authToken = useSelector((state) => state.auth.token);
-  const membres = useSelector(
-    (state) => state.group.groupe?.membres ?? MEMBRES_VIDES
-  );
-
+  // Calcul des soldes et des remboursements simplifiés
   const soldes = calculerSoldes(depenses, membres);
   const remboursements = calculerRemboursements(soldes);
-  const resteAPayer = soldes
-    .filter((membre) => membre.solde < -0.009)
-    .reduce((somme, membre) => somme + Math.abs(membre.solde), 0);
 
+  // Dates de début pour les filtres "Cette semaine" et "Ce mois"
   const debutSemaine = new Date();
   debutSemaine.setHours(0, 0, 0, 0);
   debutSemaine.setDate(debutSemaine.getDate() - ((debutSemaine.getDay() + 6) % 7));
   const debutMois = new Date(debutSemaine.getFullYear(), debutSemaine.getMonth(), 1);
 
+  // Filtrage des dépenses selon la période, la catégorie et la recherche
   const requete = recherche.trim().toLowerCase();
-  const filtrees = depenses.filter((depense) => {
+  const depensesFiltrees = depenses.filter((depense) => {
     const date = new Date(depense.date);
-    if (periode === 'semaine' && !(date >= debutSemaine)) return false;
-    if (periode === 'mois' && !(date >= debutMois)) return false;
+    if (periode === 'semaine' && date < debutSemaine) return false;
+    if (periode === 'mois' && date < debutMois) return false;
     if (categorieFiltre !== 'Toutes' && depense.categorie !== categorieFiltre) {
       return false;
     }
     if (requete) {
-      const cible = `${depense.titre || ''} ${depense.description || ''} ${
+      const texte = `${depense.titre || ''} ${depense.description || ''} ${
         depense.payeurNom || ''
       } ${depense.categorie || ''}`.toLowerCase();
-      if (!cible.includes(requete)) return false;
+      if (!texte.includes(requete)) return false;
     }
     return true;
   });
 
-  const filtresActifs =
-    periode !== 'toutes' || categorieFiltre !== 'Toutes' || requete.length > 0;
-  const reinitialiserFiltres = () => {
-    setRecherche('');
-    setPeriode('toutes');
-    setCategorieFiltre('Toutes');
-  };
+  const totalMAD = depensesFiltrees.reduce(
+    (somme, depense) => somme + montantEnMAD(depense),
+    0
+  );
 
-  const total = filtrees.reduce((somme, depense) => somme + montantEnMAD(depense), 0);
-  const categoriesPresentes = [...new Set(depenses.map((d) => d.categorie).filter(Boolean))];
-  const categoriesFiltre = ['Toutes', ...categoriesPresentes];
+  // Liste des catégories réellement utilisées pour les boutons de filtre
+  const categories = [
+    'Toutes',
+    ...new Set(depenses.map((d) => d.categorie).filter(Boolean)),
+  ];
 
+  // Annule le rappel local éventuel puis supprime la dépense de Redux
   const confirmerSuppression = async () => {
     if (depenseASupprimer) {
       await annulerRappelEcheance(depenseASupprimer.rappelNotificationId);
-      if (authToken) {
-        await retirerRappelGroupe(authToken, depenseASupprimer.id).catch((error) => {
-          console.warn('Suppression du rappel distant impossible :', error.message);
-        });
-      }
       dispatch(supprimerDepense(depenseASupprimer.id));
     }
     setDepenseASupprimer(null);
   };
 
+  // Affiche une carte de dépense
   const renderDepense = ({ item }) => {
     const categorie = trouverCategorie(item.categorie);
-    const nom = item.titre || item.description || 'Dépense';
-    const partsParticipants = calculerPartsDepense(item, membres);
+    const titre = item.titre || item.description || 'Dépense';
+    const parts = calculerPartsDepense(item, membres);
+
     return (
-      <View style={styles.depenseCard}>
-        <View style={[styles.categoryIcon, { backgroundColor: categorie.fond }]}>
+      <View style={styles.carteDepense}>
+        <View style={[styles.iconeCategorie, { backgroundColor: categorie.fond }]}>
           <Ionicons name={categorie.icone} size={20} color={categorie.teinte} />
         </View>
-        <View style={styles.depenseDetails}>
-          <Text style={styles.depenseTitle} numberOfLines={1}>
-            {nom}
+
+        <View style={styles.infosDepense}>
+          <Text style={styles.titreDepense}>{titre}</Text>
+          <Text style={styles.metaDepense}>
+            {item.categorie} · {item.payeurNom || 'Colocataire'} ·{' '}
+            {formaterDate(item.date)}
           </Text>
-          {item.description && item.description !== item.titre ? (
-            <Text style={styles.depenseDescription} numberOfLines={1}>
-              {item.description}
-            </Text>
+
+          {item.description && item.description !== titre ? (
+            <Text style={styles.detailDepense}>{item.description}</Text>
           ) : null}
-          {item.articles?.length ? (
-            <Text style={styles.depenseDescription} numberOfLines={1}>
+
+          {item.articles?.length > 0 ? (
+            <Text style={styles.detailDepense}>
               {item.articles
-                .map((article) => `${article.nom} (${formatMontant(article.prix, item.devise)})`)
+                .map((a) => `${a.nom} (${formaterMontant(a.prix, item.devise)})`)
                 .join(' · ')}
             </Text>
           ) : null}
-          <Text style={styles.depenseMeta} numberOfLines={1}>
-            {item.categorie} · {item.payeurNom || 'Colocataire'} ·{' '}
-            {formatDate(item.date || item.dateISO)}
-          </Text>
+
           {item.dateEcheance ? (
-            <Text style={styles.participantMeta}>
-              Échéance : {formatDate(item.dateEcheance)}
+            <Text style={styles.echeance}>
+              Échéance : {formaterDate(item.dateEcheance)}
             </Text>
           ) : null}
-          <Text style={styles.participantMeta}>
-            Parts ({partsParticipants.length}) : {partsParticipants.length
-              ? partsParticipants.map((part) => `${part.nom} (${formatMontant(part.montant)})`).join(', ')
+
+          <Text style={styles.parts}>
+            Parts :{' '}
+            {parts.length > 0
+              ? parts.map((p) => `${p.nom} (${formaterMontant(p.montant)})`).join(', ')
               : 'Aucun participant'}
           </Text>
         </View>
-        <View style={styles.amountColumn}>
-          <Text style={styles.depenseAmount}>{formatMontant(item.montant, item.devise)}</Text>
+
+        <View style={styles.colonneDroite}>
+          <Text style={styles.montantDepense}>
+            {formaterMontant(item.montant, item.devise)}
+          </Text>
           {item.devise !== 'MAD' && Number.isFinite(Number(item.montantMAD)) ? (
-            <Text style={styles.convertedAmount}>
-              {item.tauxEstime
-                ? `Estimation : ${formatMontant(item.montantMAD)}`
-                : `≈ ${formatMontant(item.montantMAD)} partagé`}
+            <Text style={styles.montantConverti}>
+              ≈ {formaterMontant(item.montantMAD)}
+              {item.tauxEstime ? ' (est.)' : ''}
             </Text>
           ) : null}
-          <View style={styles.depenseActions}>
+
+          <View style={styles.actionsLigne}>
             <TouchableOpacity
-              accessibilityRole="button"
-              accessibilityLabel={`Modifier ${nom}`}
-              style={[styles.rowAction, styles.editButton]}
+              accessibilityLabel={`Modifier ${titre}`}
+              style={styles.boutonIcone}
               onPress={() => navigation?.navigate('AjouterDepense', { depense: item })}
-              hitSlop={spacing.xs}
             >
-              <Ionicons name="pencil-outline" size={15} color={colors.primary} />
+              <Ionicons name="pencil-outline" size={16} color={colors.primary} />
             </TouchableOpacity>
             <TouchableOpacity
-              accessibilityRole="button"
-              accessibilityLabel={`Supprimer ${nom}`}
-              style={[styles.rowAction, styles.deleteButton]}
+              accessibilityLabel={`Supprimer ${titre}`}
+              style={styles.boutonIcone}
               onPress={() => setDepenseASupprimer(item)}
-              hitSlop={spacing.xs}
             >
-              <Ionicons name="trash-outline" size={15} color={colors.danger} />
+              <Ionicons name="trash-outline" size={16} color={colors.danger} />
             </TouchableOpacity>
           </View>
         </View>
@@ -206,361 +196,202 @@ export default function DepensesScreen({ navigation }) {
     );
   };
 
-  return (
-    <View
-      style={[
-        styles.container,
-        estDesktop ? styles.containerDesktop : styles.containerMobile,
-      ]}
-    >
-      <FlatList
-        data={filtrees}
-        keyExtractor={(item) => String(item.id)}
-        renderItem={renderDepense}
-        contentContainerStyle={[
-          styles.listContent,
-          estDesktop ? styles.listContentDesktop : styles.listContentMobile,
-        ]}
-        showsVerticalScrollIndicator={false}
-        ListHeaderComponent={
-          <View>
-            <View style={styles.pageHeader}>
-              <View style={styles.pageHeaderCopy}>
-                <Text style={styles.eyebrow}>BUDGET PARTAGÉ</Text>
-                <Text style={styles.title}>Dépenses</Text>
-                <Text style={styles.subtitle}>
-                  {groupe?.nom ? `Colocation ${groupe.nom}` : 'Les dépenses de la colocation'}
-                </Text>
-              </View>
-              <TouchableOpacity
-                accessibilityRole="button"
-                accessibilityLabel="Ajouter une dépense"
-                style={[styles.addButton, !estDesktop && styles.addButtonIconOnly]}
-                onPress={() => navigation?.navigate('AjouterDepense')}
-              >
-                <Ionicons name="add" size={19} color={colors.white} />
-                {estDesktop ? (
-                  <Text style={styles.addButtonText}>Ajouter une dépense</Text>
-                ) : null}
-              </TouchableOpacity>
-            </View>
+  // En-tête : résumé, soldes, remboursements et filtres
+  const enTete = (
+    <View>
+      {/* En-tête + bouton d'ajout */}
+      <View style={styles.entete}>
+        <View>
+          <Text style={styles.titrePage}>Dépenses</Text>
+          <Text style={styles.sousTitre}>
+            {groupe?.nom || 'Budget de la colocation'}
+          </Text>
+        </View>
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel="Ajouter une dépense"
+          style={styles.boutonAjouter}
+          onPress={() => navigation?.navigate('AjouterDepense')}
+        >
+          <Ionicons name="add" size={22} color={colors.white} />
+        </TouchableOpacity>
+      </View>
 
-            <View style={styles.statsRow}>
-              <View
-                style={[
-                  styles.statPrimary,
-                  estDesktop ? styles.statPrimaryDesktop : styles.statPrimaryMobile,
-                ]}
-              >
-                <View pointerEvents="none" style={styles.statOrb} />
-                <View pointerEvents="none" style={styles.statOrbSmall} />
-                <View style={styles.statTop}>
-                  <View style={styles.statIconPrimary}>
-                    <Ionicons name="wallet-outline" size={18} color={colors.white} />
-                  </View>
-                  <Text style={styles.statLabelPrimary}>Total des dépenses</Text>
-                </View>
-                <Text
-                  style={[
-                    styles.statValuePrimary,
-                    !estDesktop && styles.statValuePrimaryMobile,
-                  ]}
-                >
-                  {formatMontant(total)}
-                </Text>
-                <Text style={styles.statHintPrimary}>
-                  {filtrees.length} dépense{filtrees.length > 1 ? 's' : ''} enregistrée
-                  {filtrees.length > 1 ? 's' : ''}
-                </Text>
-              </View>
+      {/* Carte récapitulative du total */}
+      <View style={styles.carteTotal}>
+        <Text style={styles.labelTotal}>Total affiché</Text>
+        <Text style={styles.valeurTotal}>{formaterMontant(totalMAD)}</Text>
+        <Text style={styles.detailTotal}>
+          {depensesFiltrees.length} dépense(s)
+        </Text>
+      </View>
 
-              <View style={[styles.statCard, estDesktop ? styles.statCardDesktop : styles.statCardMobile]}>
-                <View style={styles.statTop}>
-                  <View style={styles.statIcon}>
-                    <Ionicons name="receipt-outline" size={18} color={colors.primary} />
-                  </View>
-                  <Text style={styles.statLabel} numberOfLines={2}>
-                    Nombre de dépenses
+      {/* Soldes de chaque colocataire */}
+      {soldes.length > 0 ? (
+        <View style={styles.carteSection}>
+          <Text style={styles.titreSection}>Soldes du groupe</Text>
+          {soldes.map((membre) => {
+            const positif = membre.solde > 0.009;
+            const negatif = membre.solde < -0.009;
+            const couleur = positif
+              ? colors.success
+              : negatif
+                ? colors.warning
+                : colors.textMuted;
+            const statut = positif ? 'À recevoir' : negatif ? 'À payer' : 'À jour';
+
+            return (
+              <View key={String(membre.id)} style={styles.ligneSolde}>
+                <View style={styles.flex}>
+                  <Text style={styles.nomMembre}>{membre.nom}</Text>
+                  <Text style={styles.detailSolde}>
+                    Payé {formaterMontant(membre.totalPaye)} · Part{' '}
+                    {formaterMontant(membre.part)}
                   </Text>
                 </View>
-                <Text style={styles.statValue}>{filtrees.length}</Text>
-                <Text style={styles.statHint} numberOfLines={1}>
-                  {filtresActifs ? 'Selon les filtres' : 'Dans l’historique'}
-                </Text>
+                <View style={styles.aligneDroite}>
+                  <Text style={[styles.statutSolde, { color: couleur }]}>
+                    {statut}
+                  </Text>
+                  <Text style={[styles.montantSolde, { color: couleur }]}>
+                    {formaterMontant(Math.abs(membre.solde))}
+                  </Text>
+                </View>
               </View>
+            );
+          })}
+        </View>
+      ) : null}
+
+      {/* Remboursements recommandés */}
+      {remboursements.length > 0 ? (
+        <View style={styles.carteSection}>
+          <Text style={styles.titreSection}>Qui rembourse qui ?</Text>
+          {remboursements.map((item, index) => (
+            <View
+              key={`${item.de.id}-${item.vers.id}-${index}`}
+              style={styles.ligneRemboursement}
+            >
+              <Text style={styles.texteRemboursement}>
+                {item.de.nom} → {item.vers.nom}
+              </Text>
+              <Text style={styles.montantRemboursement}>
+                {formaterMontant(item.montant)}
+              </Text>
             </View>
+          ))}
+        </View>
+      ) : null}
 
-            {soldes.length > 0 || remboursements.length > 0 ? (
-              <View style={[styles.columns, estDesktop && styles.columnsRow]}>
-                {soldes.length > 0 ? (
-                  <View style={[styles.balanceCard, estDesktop && styles.columnCard]}>
-                    <View style={styles.balanceHeading}>
-                      <View style={styles.balanceIcon}>
-                        <Ionicons name="git-compare-outline" size={18} color={colors.primary} />
-                      </View>
-                      <View style={styles.balanceHeadingCopy}>
-                        <Text style={styles.balanceTitle}>Soldes du groupe</Text>
-                        <Text style={styles.balanceSubtitle}>
-                          Part et montant payé sur toutes les dépenses
-                        </Text>
-                      </View>
-                    </View>
-                    {soldes.map((item) => {
-                      const positif = item.solde > 0.009;
-                      const negatif = item.solde < -0.009;
-                      const statut = positif ? 'À recevoir' : negatif ? 'À payer' : 'À jour';
-                      const couleur = positif
-                        ? colors.success
-                        : negatif
-                          ? colors.warning
-                          : colors.textMuted;
-                      return (
-                        <View key={String(item.id)} style={styles.balanceRow}>
-                          <View style={styles.balanceMember}>
-                            <View style={styles.balanceAvatar}>
-                              <Text style={styles.balanceInitial}>
-                                {(item.nom || '?').trim().charAt(0).toUpperCase()}
-                              </Text>
-                            </View>
-                            <View style={styles.balanceMemberCopy}>
-                              <Text style={styles.balanceName} numberOfLines={1}>
-                                {item.nom}
-                              </Text>
-                              <Text style={styles.balanceDetail} numberOfLines={1}>
-                                Payé {formatMontant(item.totalPaye)} · Part{' '}
-                                {formatMontant(item.part)}
-                              </Text>
-                            </View>
-                          </View>
-                          <View style={styles.balanceValue}>
-                            <View
-                              style={[
-                                styles.statusPill,
-                                {
-                                  backgroundColor: positif
-                                    ? colors.successSoft
-                                    : negatif
-                                      ? colors.warningSoft
-                                      : colors.surfaceAlt,
-                                },
-                              ]}
-                            >
-                              <Text style={[styles.statusPillText, { color: couleur }]}>
-                                {statut}
-                              </Text>
-                            </View>
-                            <Text style={[styles.balanceAmount, { color: couleur }]}>
-                              {formatMontant(Math.abs(item.solde))}
-                            </Text>
-                          </View>
-                        </View>
-                      );
-                    })}
-                    {resteAPayer > 0.009 ? (
-                      <View style={styles.resteRow}>
-                        <Text style={styles.resteLabel}>Montant restant à payer</Text>
-                        <Text style={styles.resteValue}>{formatMontant(resteAPayer)}</Text>
-                      </View>
-                    ) : null}
-                  </View>
-                ) : null}
+      {/* Recherche et filtres */}
+      {depenses.length > 0 ? (
+        <View style={styles.zoneFiltres}>
+          <Text style={styles.titreSection}>Historique</Text>
 
-                {remboursements.length > 0 ? (
-                  <View style={[styles.settlementCard, estDesktop && styles.columnCard]}>
-                    <View style={styles.balanceHeading}>
-                      <View style={styles.balanceIcon}>
-                        <Ionicons name="swap-horizontal-outline" size={18} color={colors.primary} />
-                      </View>
-                      <View style={styles.balanceHeadingCopy}>
-                        <Text style={styles.balanceTitle}>Qui rembourse qui ?</Text>
-                        <Text style={styles.balanceSubtitle}>
-                          Dettes entre colocataires à régler
-                        </Text>
-                      </View>
-                    </View>
-                    {remboursements.map((item, index) => (
-                      <View key={`${item.de.id}-${item.vers.id}-${index}`} style={styles.settlementRow}>
-                        <View style={styles.settlementPeople}>
-                          <Text style={styles.settlementName} numberOfLines={1}>
-                            {item.de.nom}
-                          </Text>
-                          <View style={styles.settlementArrow}>
-                            <Ionicons name="arrow-forward" size={13} color={colors.primary} />
-                          </View>
-                          <Text style={styles.settlementName} numberOfLines={1}>
-                            {item.vers.nom}
-                          </Text>
-                        </View>
-                        <Text style={styles.settlementAmount}>
-                          {formatMontant(item.montant)}
-                        </Text>
-                      </View>
-                    ))}
-                  </View>
-                ) : null}
-              </View>
-            ) : null}
-
-            {depenses.length > 0 ? (
-              <>
-                <View style={styles.historyHeader}>
-                  <Text style={styles.sectionTitle}>Historique des dépenses</Text>
-                  <View style={styles.historyCount}>
-                    <Text style={styles.historyCountText}>{filtrees.length}</Text>
-                  </View>
-                </View>
-
-                <View style={styles.searchBox}>
-                  <Ionicons name="search-outline" size={17} color={colors.textMuted} />
-                  <TextInput
-                    style={styles.searchInput}
-                    placeholder="Rechercher une dépense…"
-                    placeholderTextColor={colors.textMuted}
-                    value={recherche}
-                    onChangeText={setRecherche}
-                    returnKeyType="search"
-                  />
-                  {recherche ? (
-                    <TouchableOpacity
-                      accessibilityRole="button"
-                      accessibilityLabel="Effacer la recherche"
-                      onPress={() => setRecherche('')}
-                      hitSlop={8}
-                    >
-                      <Ionicons name="close-circle" size={18} color={colors.textMuted} />
-                    </TouchableOpacity>
-                  ) : null}
-                </View>
-
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  style={styles.filtersScroll}
-                  contentContainerStyle={styles.filtersRow}
-                >
-                  {PERIODES.map((option) => {
-                    const active = periode === option.id;
-                    return (
-                      <TouchableOpacity
-                        key={option.id}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected: active }}
-                        style={[styles.chip, active && styles.chipActive]}
-                        onPress={() => setPeriode(option.id)}
-                      >
-                        <Text style={[styles.chipText, active && styles.chipTextActive]}>
-                          {option.label}
-                        </Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </ScrollView>
-
-                {categoriesPresentes.length > 0 ? (
-                  <ScrollView
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    style={styles.filtersScroll}
-                    contentContainerStyle={styles.filtersRow}
-                  >
-                    {categoriesFiltre.map((nom) => {
-                      const active = categorieFiltre === nom;
-                      const couleur =
-                        nom === 'Toutes' ? null : trouverCategorie(nom).teinte;
-                      return (
-                        <TouchableOpacity
-                          key={nom}
-                          accessibilityRole="button"
-                          accessibilityState={{ selected: active }}
-                          style={[styles.chip, active && styles.chipActive]}
-                          onPress={() => setCategorieFiltre(nom)}
-                        >
-                          {couleur && !active ? (
-                            <View style={[styles.chipDot, { backgroundColor: couleur }]} />
-                          ) : null}
-                          <Text style={[styles.chipText, active && styles.chipTextActive]}>
-                            {nom}
-                          </Text>
-                        </TouchableOpacity>
-                      );
-                    })}
-                  </ScrollView>
-                ) : null}
-              </>
-            ) : null}
+          <View style={styles.champRecherche}>
+            <Ionicons name="search-outline" size={18} color={colors.textMuted} />
+            <TextInput
+              style={styles.inputRecherche}
+              placeholder="Rechercher une dépense..."
+              placeholderTextColor={colors.textMuted}
+              value={recherche}
+              onChangeText={setRecherche}
+            />
           </View>
-        }
+
+          <View style={styles.rangeeChips}>
+            {PERIODES.map((option) => (
+              <TouchableOpacity
+                key={option.id}
+                style={[styles.chip, periode === option.id && styles.chipActif]}
+                onPress={() => setPeriode(option.id)}
+              >
+                <Text
+                  style={[
+                    styles.texteChip,
+                    periode === option.id && styles.texteChipActif,
+                  ]}
+                >
+                  {option.label}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+
+          {categories.length > 2 ? (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.rangeeChips}
+            >
+              {categories.map((cat) => (
+                <TouchableOpacity
+                  key={cat}
+                  style={[styles.chip, categorieFiltre === cat && styles.chipActif]}
+                  onPress={() => setCategorieFiltre(cat)}
+                >
+                  <Text
+                    style={[
+                      styles.texteChip,
+                      categorieFiltre === cat && styles.texteChipActif,
+                    ]}
+                  >
+                    {cat}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          ) : null}
+        </View>
+      ) : null}
+    </View>
+  );
+
+  return (
+    <View style={styles.container}>
+      <FlatList
+        data={depensesFiltrees}
+        keyExtractor={(item) => String(item.id)}
+        renderItem={renderDepense}
+        ListHeaderComponent={enTete}
+        contentContainerStyle={styles.contenu}
         ListEmptyComponent={
-          depenses.length === 0 ? (
-            <View style={styles.emptyState}>
-              <View style={styles.emptyIcon}>
-                <Ionicons name="receipt-outline" size={24} color={colors.primary} />
-              </View>
-              <Text style={styles.emptyTitle}>Commencez à suivre les dépenses du groupe</Text>
-              <Text style={styles.emptyCopy}>
-                Ajoute une dépense pour commencer à suivre les comptes de la colocation.
-              </Text>
-              <TouchableOpacity
-                style={styles.emptyAction}
-                onPress={() => navigation?.navigate('AjouterDepense')}
-                accessibilityRole="button"
-              >
-                <Text style={styles.emptyActionText}>Ajouter une dépense</Text>
-                <Ionicons name="arrow-forward" size={15} color={colors.white} />
-              </TouchableOpacity>
-            </View>
-          ) : (
-            <View style={styles.emptyState}>
-              <View style={styles.emptyIcon}>
-                <Ionicons name="search-outline" size={24} color={colors.primary} />
-              </View>
-              <Text style={styles.emptyTitle}>Aucune dépense ne correspond</Text>
-              <Text style={styles.emptyCopy}>
-                Essaie une autre période, une autre catégorie ou une autre recherche.
-              </Text>
-              <TouchableOpacity
-                style={styles.emptyAction}
-                onPress={reinitialiserFiltres}
-                accessibilityRole="button"
-              >
-                <Text style={styles.emptyActionText}>Réinitialiser les filtres</Text>
-              </TouchableOpacity>
-            </View>
-          )
+          <View style={styles.vide}>
+            <Ionicons name="wallet-outline" size={40} color={colors.textMuted} />
+            <Text style={styles.texteVide}>
+              {depenses.length === 0
+                ? 'Aucune dépense enregistrée pour le moment.'
+                : 'Aucune dépense ne correspond aux filtres.'}
+            </Text>
+          </View>
         }
       />
 
+      {/* Modale de confirmation de suppression (fonctionne sur mobile et web) */}
       <Modal
-        transparent
         visible={Boolean(depenseASupprimer)}
+        transparent
         animationType="fade"
         onRequestClose={() => setDepenseASupprimer(null)}
       >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalCard}>
-            <View style={styles.modalIcon}>
-              <Ionicons name="trash-outline" size={22} color={colors.danger} />
-            </View>
-            <Text style={styles.modalTitle}>Supprimer la dépense</Text>
-            <Text style={styles.modalCopy}>
-              Supprimer « {depenseASupprimer?.titre || depenseASupprimer?.description} » ?
-              Cette action est définitive.
+        <View style={styles.fondModale}>
+          <View style={styles.modale}>
+            <Text style={styles.titreModale}>Supprimer la dépense ?</Text>
+            <Text style={styles.texteModale}>
+              « {depenseASupprimer?.titre || 'Dépense'} » sera retirée du groupe.
             </Text>
-            <View style={styles.modalActions}>
+            <View style={styles.actionsModale}>
               <TouchableOpacity
-                accessibilityRole="button"
-                style={styles.modalCancel}
+                style={styles.boutonAnnuler}
                 onPress={() => setDepenseASupprimer(null)}
               >
-                <Text style={styles.modalCancelText}>Annuler</Text>
+                <Text style={styles.texteAnnuler}>Annuler</Text>
               </TouchableOpacity>
               <TouchableOpacity
-                accessibilityRole="button"
-                accessibilityLabel="Confirmer la suppression"
-                style={styles.modalConfirm}
+                style={styles.boutonSupprimer}
                 onPress={confirmerSuppression}
               >
-                <Text style={styles.modalConfirmText}>Supprimer</Text>
+                <Text style={styles.texteSupprimer}>Supprimer</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -571,417 +402,187 @@ export default function DepensesScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#F3F6FC',
-    width: '100%',
-    maxWidth: spacing.screenMax,
-    alignSelf: 'center',
-  },
-  containerMobile: { paddingHorizontal: 20 },
-  containerDesktop: { paddingHorizontal: 28 },
-  listContent: { flexGrow: 1 },
-  listContentMobile: { paddingTop: 12, paddingBottom: spacing.tabBarSpace },
-  listContentDesktop: { paddingTop: 24, paddingBottom: 24 },
-  pageHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 18 },
-  pageHeaderCopy: { flex: 1, marginRight: 12 },
-  eyebrow: { ...typography.kicker, color: colors.primary, marginBottom: 6 },
-  title: { ...typography.display, color: colors.text },
-  subtitle: { color: colors.textMuted, fontSize: 14, marginTop: 4 },
-  addButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    height: 44,
-    paddingHorizontal: 16,
-    backgroundColor: colors.primary,
-    borderRadius: 14,
-    ...shadows.hero,
-  },
-  addButtonIconOnly: { width: 44, paddingHorizontal: 0 },
-  addButtonText: { color: colors.white, fontSize: 13.5, fontWeight: '700' },
+  container: { flex: 1, backgroundColor: colors.background },
+  contenu: { padding: spacing.md, paddingBottom: spacing.xl },
+  flex: { flex: 1 },
+  aligneDroite: { alignItems: 'flex-end' },
 
-  statsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginBottom: 14 },
-  statPrimary: {
-    position: 'relative',
-    backgroundColor: colors.primary,
-    borderRadius: 22,
-    padding: 18,
-    overflow: 'hidden',
+  entete: {
+    flexDirection: 'row',
     justifyContent: 'space-between',
-    ...shadows.hero,
-  },
-  statPrimaryDesktop: { flex: 1.6, minHeight: 148, padding: 24 },
-  statPrimaryMobile: { flex: 1.4, minWidth: 0, padding: 16 },
-  statOrb: {
-    position: 'absolute',
-    top: -70,
-    right: -60,
-    width: 200,
-    height: 200,
-    borderRadius: 100,
-    backgroundColor: '#4C86F5',
-    opacity: 0.55,
-  },
-  statOrbSmall: {
-    position: 'absolute',
-    bottom: -70,
-    right: 80,
-    width: 140,
-    height: 140,
-    borderRadius: 70,
-    backgroundColor: '#1D4ED8',
-    opacity: 0.45,
-  },
-  statTop: { flexDirection: 'row', alignItems: 'center' },
-  statIconPrimary: {
-    width: 36,
-    height: 36,
-    borderRadius: 11,
     alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.18)',
+    marginBottom: spacing.md,
   },
-  statLabelPrimary: {
-    color: '#DBEAFE',
-    fontSize: 12.5,
-    fontWeight: '600',
-    marginLeft: 10,
-    flexShrink: 1,
-  },
-  statValuePrimary: {
-    color: colors.white,
-    fontSize: 30,
-    lineHeight: 36,
-    fontWeight: '800',
-    letterSpacing: -0.6,
-    marginTop: 12,
-  },
-  statValuePrimaryMobile: { fontSize: 23, lineHeight: 29, marginTop: 10 },
-  statHintPrimary: { color: '#BFDBFE', fontSize: 12, marginTop: 3 },
-  statCard: {
-    backgroundColor: colors.surface,
-    borderRadius: 22,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: '#EEF2FA',
-    justifyContent: 'space-between',
-    ...shadows.card,
-  },
-  statCardDesktop: { flex: 1, padding: 24 },
-  statCardMobile: { flex: 1, minWidth: 118 },
-  statIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#E4EEFF',
-  },
-  statLabel: {
-    color: colors.textMuted,
-    fontSize: 12.5,
-    fontWeight: '600',
-    marginLeft: 9,
-    flexShrink: 1,
-  },
-  statValue: {
-    color: colors.text,
-    fontSize: 30,
-    lineHeight: 36,
-    fontWeight: '800',
-    letterSpacing: -0.6,
-    marginTop: 12,
-  },
-  statHint: { color: colors.textMuted, fontSize: 12, marginTop: 3 },
-
-  columns: {},
-  columnsRow: { flexDirection: 'row', gap: 14, alignItems: 'stretch' },
-  columnCard: { flex: 1, minWidth: 0, marginBottom: 0 },
-  balanceCard: {
-    backgroundColor: colors.surface,
-    borderRadius: 22,
-    padding: 18,
-    marginBottom: 14,
-    borderWidth: 1,
-    borderColor: '#EEF2FA',
-    ...shadows.card,
-  },
-  balanceHeading: { flexDirection: 'row', alignItems: 'center', marginBottom: 6 },
-  balanceIcon: {
-    width: 40,
-    height: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#E4EEFF',
-    borderRadius: 20,
-    marginRight: 10,
-  },
-  balanceHeadingCopy: { flex: 1 },
-  balanceTitle: { ...typography.cardTitle, color: colors.text },
-  balanceSubtitle: { color: colors.textMuted, fontSize: 12, marginTop: 1 },
-  balanceRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 11,
-    borderTopWidth: 1,
-    borderTopColor: '#EEF2FA',
-  },
-  balanceMember: { flex: 1, flexDirection: 'row', alignItems: 'center', marginRight: spacing.sm },
-  balanceMemberCopy: { flex: 1, minWidth: 0 },
-  balanceAvatar: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#E4EEFF',
-    marginRight: 10,
-  },
-  balanceInitial: { color: colors.primary, fontSize: 12.5, fontWeight: '700' },
-  balanceName: { color: colors.text, fontSize: 13.5, fontWeight: '700' },
-  balanceDetail: { color: colors.textMuted, fontSize: 11, marginTop: 2 },
-  balanceValue: { alignItems: 'flex-end' },
-  statusPill: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: spacing.radiusFull,
-  },
-  statusPillText: { fontSize: 10.5, fontWeight: '700' },
-  balanceAmount: { fontSize: 13.5, fontWeight: '700', marginTop: 4 },
-  resteRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingTop: 11,
-    borderTopWidth: 1,
-    borderTopColor: '#EEF2FA',
-  },
-  resteLabel: { color: colors.textMuted, fontSize: 12.5, fontWeight: '600' },
-  resteValue: { color: colors.warning, fontSize: 14, fontWeight: '800' },
-  settlementCard: {
-    backgroundColor: colors.surface,
-    borderRadius: 22,
-    padding: 18,
-    marginBottom: 14,
-    borderWidth: 1,
-    borderColor: '#EEF2FA',
-    ...shadows.card,
-  },
-  settlementRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-    paddingVertical: 11,
-    borderTopWidth: 1,
-    borderTopColor: '#EEF2FA',
-  },
-  settlementPeople: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  settlementName: { flexShrink: 1, color: colors.text, fontSize: 13.5, fontWeight: '600' },
-  settlementArrow: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#E4EEFF',
-  },
-  settlementAmount: { color: colors.primary, fontSize: 13.5, fontWeight: '700' },
-
-  historyHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 8,
-    marginBottom: 10,
-  },
-  sectionTitle: { ...typography.section, color: colors.text, flexShrink: 1 },
-  historyCount: {
-    marginLeft: 8,
-    minWidth: 24,
-    height: 22,
-    paddingHorizontal: 7,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 7,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: '#E2E8F5',
-  },
-  historyCountText: { color: colors.textMuted, fontSize: 11, fontWeight: '700' },
-
-  searchBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    height: 44,
-    paddingHorizontal: 14,
-    backgroundColor: colors.surface,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: '#EEF2FA',
-    marginBottom: 10,
-    ...shadows.card,
-  },
-  searchInput: {
-    flex: 1,
-    minWidth: 0,
-    height: '100%',
-    color: colors.text,
-    fontSize: 14,
-  },
-  filtersScroll: { flexGrow: 0, marginBottom: 10 },
-  filtersRow: { gap: 8, paddingRight: 8, alignItems: 'center' },
-  chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    height: 36,
-    paddingHorizontal: 14,
-    borderRadius: spacing.radiusFull,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: '#E2E8F5',
-  },
-  chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  chipDot: { width: 8, height: 8, borderRadius: 4 },
-  chipText: { color: '#475569', fontSize: 12.5, fontWeight: '600' },
-  chipTextActive: { color: colors.white, fontWeight: '700' },
-
-  depenseCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.surface,
-    borderRadius: 18,
-    padding: 14,
-    marginBottom: 10,
-    borderWidth: 1,
-    borderColor: '#EEF2FA',
-    ...shadows.card,
-  },
-  categoryIcon: {
+  titrePage: { fontSize: 22, fontWeight: 'bold', color: colors.text },
+  sousTitre: { fontSize: 13, color: colors.textMuted, marginTop: 2 },
+  boutonAjouter: {
     width: 44,
     height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
     borderRadius: 22,
-    marginRight: 12,
-  },
-  depenseDetails: { flex: 1, minWidth: 0, marginRight: spacing.sm },
-  depenseTitle: { color: colors.text, fontSize: 15, fontWeight: '700' },
-  depenseDescription: { color: colors.textMuted, fontSize: 12, marginTop: 2 },
-  depenseMeta: { color: colors.textMuted, fontSize: 12, marginTop: 3 },
-  participantMeta: { color: colors.primary, fontSize: 11, fontWeight: '600', marginTop: 3 },
-  amountColumn: { alignItems: 'flex-end' },
-  depenseAmount: { color: colors.text, fontSize: 15, fontWeight: '800' },
-  convertedAmount: { color: colors.textMuted, fontSize: 11, marginTop: 2, maxWidth: 120, textAlign: 'right' },
-  depenseActions: { flexDirection: 'row', gap: 6, marginTop: 8 },
-  rowAction: {
-    width: 30,
-    height: 30,
-    borderRadius: 9,
+    backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  editButton: { backgroundColor: '#E4EEFF' },
-  deleteButton: { backgroundColor: colors.dangerSoft },
 
-  emptyState: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.xl,
-    minHeight: 220,
+  carteTotal: {
+    backgroundColor: colors.primary,
+    borderRadius: spacing.radiusMd,
+    padding: spacing.md,
+    marginBottom: spacing.md,
+  },
+  labelTotal: { fontSize: 13, color: colors.primaryLight },
+  valeurTotal: {
+    fontSize: 26,
+    fontWeight: 'bold',
+    color: colors.white,
+    marginVertical: spacing.xs,
+  },
+  detailTotal: { fontSize: 12, color: colors.primaryLight },
+
+  carteSection: {
     backgroundColor: colors.surface,
-    borderRadius: 22,
+    borderRadius: spacing.radiusMd,
     borderWidth: 1,
-    borderColor: '#EEF2FA',
+    borderColor: colors.border,
+    padding: spacing.md,
+    marginBottom: spacing.md,
   },
-  emptyIcon: {
-    width: 52,
-    height: 52,
+  titreSection: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: colors.text,
+    marginBottom: spacing.sm,
+  },
+
+  ligneSolde: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#E4EEFF',
-    borderRadius: 26,
-    marginBottom: 14,
+    paddingVertical: spacing.sm,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
   },
-  emptyTitle: { ...typography.cardTitle, color: colors.text, textAlign: 'center' },
-  emptyCopy: {
-    color: colors.textMuted,
-    fontSize: 13,
-    lineHeight: 19,
-    textAlign: 'center',
-    marginTop: 6,
-    maxWidth: 320,
+  nomMembre: { fontSize: 14, fontWeight: '600', color: colors.text },
+  detailSolde: { fontSize: 12, color: colors.textMuted, marginTop: 2 },
+  statutSolde: { fontSize: 11, fontWeight: '600' },
+  montantSolde: { fontSize: 14, fontWeight: 'bold' },
+
+  ligneRemboursement: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingVertical: spacing.xs,
   },
-  emptyAction: {
+  texteRemboursement: { fontSize: 14, color: colors.text },
+  montantRemboursement: { fontSize: 14, fontWeight: 'bold', color: colors.primary },
+
+  zoneFiltres: { marginBottom: spacing.sm },
+  champRecherche: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    backgroundColor: colors.primary,
-    paddingHorizontal: 18,
-    paddingVertical: 12,
-    borderRadius: 14,
-    marginTop: 18,
-    ...shadows.hero,
-  },
-  emptyActionText: { color: colors.white, fontSize: 13.5, fontWeight: '700' },
-
-  modalOverlay: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 24,
-    backgroundColor: 'rgba(15, 23, 42, 0.45)',
-  },
-  modalCard: {
-    width: '100%',
-    maxWidth: 380,
-    alignItems: 'center',
+    gap: spacing.sm,
     backgroundColor: colors.surface,
-    borderRadius: 22,
-    padding: 22,
-    ...shadows.floating,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: spacing.radiusSm,
+    paddingHorizontal: spacing.md,
+    marginBottom: spacing.sm,
   },
-  modalIcon: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.dangerSoft,
-    marginBottom: 12,
-  },
-  modalTitle: { color: colors.text, fontSize: 17, fontWeight: '800' },
-  modalCopy: {
-    color: colors.textMuted,
-    fontSize: 13.5,
-    lineHeight: 19,
-    textAlign: 'center',
-    marginTop: 6,
-  },
-  modalActions: { flexDirection: 'row', gap: 10, marginTop: 18, alignSelf: 'stretch' },
-  modalCancel: {
+  inputRecherche: {
     flex: 1,
-    height: 44,
+    paddingVertical: spacing.sm,
+    fontSize: 14,
+    color: colors.text,
+  },
+  rangeeChips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+    marginBottom: spacing.sm,
+  },
+  chip: {
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: spacing.radiusFull,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+  },
+  chipActif: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  texteChip: { fontSize: 13, color: colors.textMuted },
+  texteChipActif: { color: colors.white, fontWeight: '600' },
+
+  carteDepense: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: spacing.radiusMd,
+    padding: spacing.md,
+    marginBottom: spacing.sm,
+  },
+  iconeCategorie: {
+    width: 40,
+    height: 40,
+    borderRadius: spacing.radiusSm,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 12,
-    backgroundColor: colors.surfaceAlt,
+  },
+  infosDepense: { flex: 1 },
+  titreDepense: { fontSize: 15, fontWeight: '700', color: colors.text },
+  metaDepense: { fontSize: 12, color: colors.textMuted, marginTop: 2 },
+  detailDepense: { fontSize: 12, color: colors.textMuted, marginTop: 2 },
+  echeance: { fontSize: 12, color: colors.warning, marginTop: 2 },
+  parts: { fontSize: 11, color: colors.textMuted, marginTop: spacing.xs },
+
+  colonneDroite: { alignItems: 'flex-end', justifyContent: 'space-between' },
+  montantDepense: { fontSize: 14, fontWeight: 'bold', color: colors.text },
+  montantConverti: { fontSize: 11, color: colors.textMuted, marginTop: 2 },
+  actionsLigne: { flexDirection: 'row', gap: spacing.xs, marginTop: spacing.sm },
+  boutonIcone: {
+    padding: spacing.xs,
+    borderRadius: spacing.radiusSm,
+    backgroundColor: colors.background,
+  },
+
+  vide: { alignItems: 'center', paddingVertical: spacing.xl },
+  texteVide: {
+    fontSize: 14,
+    color: colors.textMuted,
+    textAlign: 'center',
+    marginTop: spacing.sm,
+  },
+
+  fondModale: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.45)',
+    justifyContent: 'center',
+    padding: spacing.lg,
+  },
+  modale: {
+    backgroundColor: colors.surface,
+    borderRadius: spacing.radiusMd,
+    padding: spacing.lg,
+  },
+  titreModale: { fontSize: 17, fontWeight: 'bold', color: colors.text },
+  texteModale: { fontSize: 14, color: colors.textMuted, marginVertical: spacing.md },
+  actionsModale: { flexDirection: 'row', justifyContent: 'flex-end', gap: spacing.sm },
+  boutonAnnuler: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: spacing.radiusSm,
     borderWidth: 1,
     borderColor: colors.border,
   },
-  modalCancelText: { color: colors.text, fontSize: 14, fontWeight: '700' },
-  modalConfirm: {
-    flex: 1,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 12,
+  texteAnnuler: { color: colors.text, fontWeight: '600' },
+  boutonSupprimer: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: spacing.radiusSm,
     backgroundColor: colors.danger,
   },
-  modalConfirmText: { color: colors.white, fontSize: 14, fontWeight: '700' },
+  texteSupprimer: { color: colors.white, fontWeight: '600' },
 });
