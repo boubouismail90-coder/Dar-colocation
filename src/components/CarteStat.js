@@ -34,30 +34,10 @@ export default function CarteStat({
 }
 
 const styles = StyleSheet.create({
-  carte: {
-    flex: 1,
-    minWidth: 0,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: spacing.radiusMd,
-    padding: spacing.md,
-    ...shadows.card,
-  },
-  entete: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    marginBottom: spacing.sm,
-  },
-  iconeBadge: {
-    width: 34,
-    height: 34,
-    borderRadius: 11,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  titre: { flex: 1, fontSize: 13, fontWeight: '600', color: colors.textMuted },
-  valeur: { fontSize: 22, fontWeight: '800', letterSpacing: -0.3 },
-  detail: { fontSize: 12, color: colors.textMuted, marginTop: 4 },
+  carte: { flex: 1, minWidth: 0, backgroundColor: colors.surface, borderRadius: spacing.radiusMd, padding: 14, ...shadows.card },
+  entete: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: 12 },
+  iconeBadge: { width: 30, height: 30, borderRadius: spacing.radiusFull, alignItems: 'center', justifyContent: 'center' },
+  titre: { flex: 1, fontSize: 13, fontWeight: '700', color: colors.text },
+  valeur: { fontSize: 22, fontWeight: '900', letterSpacing: -0.6 },
+  detail: { fontSize: 12, color: colors.textMuted, marginTop: 2 },
 });

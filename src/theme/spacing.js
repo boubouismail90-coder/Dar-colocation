@@ -6,9 +6,9 @@ export const spacing = {
   lg: 24,
   xl: 32,
   radiusSm: 10,
-  radiusMd: 16,
-  radiusLg: 22,
-  radiusXl: 26,
+  radiusMd: 18,
+  radiusLg: 24,
+  radiusXl: 30,
   radiusFull: 999,
   screenMax: 1120,
   sidebarWidth: 264,
@@ -18,20 +18,14 @@ export const spacing = {
   tabBarSpace: 104,
 };
 
-// Ombres légères teintées émeraude (compatibles iOS, Android et web)
+// Style plat : les surfaces se distinguent par la couleur, sans ombre
 export const shadows = {
   card: {
-    shadowColor: '#0F4C3A',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.06,
-    shadowRadius: 12,
-    elevation: 2,
+    shadowOpacity: 0,
+    elevation: 0,
   },
   button: {
-    shadowColor: '#0F4C3A',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.18,
-    shadowRadius: 12,
-    elevation: 4,
+    shadowOpacity: 0,
+    elevation: 0,
   },
 };

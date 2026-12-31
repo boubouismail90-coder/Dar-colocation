@@ -3,6 +3,7 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useSelector } from 'react-redux';
+import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
 import AccueilScreen from '../features/announcements/screens/AccueilScreen';
 import AjouterAnnonceScreen from '../features/announcements/screens/AjouterAnnonceScreen';
@@ -15,7 +16,7 @@ import FrigoScreen from '../features/shopping/screens/FrigoScreen';
 import DepensesScreen from '../features/expenses/screens/DepensesScreen';
 import AjouterDepenseScreen from '../features/expenses/screens/AjouterDepenseScreen';
 import { colors } from '../theme/colors';
-import { shadows, spacing } from '../theme/spacing';
+import { shadows } from '../theme/spacing';
 
 const Tab = createBottomTabNavigator();
 const AuthStack = createNativeStackNavigator();
@@ -32,15 +33,22 @@ const ICONES_ONGLETS = {
   Groupe: { active: 'people', inactive: 'people-outline' },
 };
 
+// En-tête clair et discret : le grand titre est affiché dans l'écran
+const STYLE_ENTETE = {
+  headerStyle: { backgroundColor: colors.background },
+  headerTintColor: colors.primary,
+  headerTitleStyle: { fontSize: 15, fontWeight: '700', color: colors.textMuted },
+  headerTitleAlign: 'center',
+  headerShadowVisible: false,
+};
+
 function AuthNavigator() {
   return (
     <AuthStack.Navigator
       screenOptions={{
         headerShown: false,
-        headerStyle: { backgroundColor: colors.primary },
-        headerTintColor: colors.surface,
-        headerTitleStyle: { fontSize: 16, fontWeight: '700' },
-        headerShadowVisible: false,
+        ...STYLE_ENTETE,
+        contentStyle: { backgroundColor: colors.background },
       }}
     >
       <AuthStack.Screen
@@ -61,10 +69,8 @@ function AccueilNavigator() {
   return (
     <AccueilStack.Navigator
       screenOptions={{
-        headerStyle: { backgroundColor: colors.primary },
-        headerTintColor: colors.surface,
-        headerTitleStyle: { fontSize: 16, fontWeight: '700' },
-        headerShadowVisible: false,
+        ...STYLE_ENTETE,
+        contentStyle: { backgroundColor: colors.background },
       }}
     >
       <AccueilStack.Screen
@@ -85,10 +91,8 @@ function CoursesNavigator() {
   return (
     <CoursesStack.Navigator
       screenOptions={{
-        headerStyle: { backgroundColor: colors.primary },
-        headerTintColor: colors.surface,
-        headerTitleStyle: { fontSize: 16, fontWeight: '700' },
-        headerShadowVisible: false,
+        ...STYLE_ENTETE,
+        contentStyle: { backgroundColor: colors.background },
       }}
     >
       <CoursesStack.Screen
@@ -109,10 +113,8 @@ function ExpensesNavigator() {
   return (
     <ExpensesStack.Navigator
       screenOptions={{
-        headerStyle: { backgroundColor: colors.primary },
-        headerTintColor: colors.surface,
-        headerTitleStyle: { fontSize: 16, fontWeight: '700' },
-        headerShadowVisible: false,
+        ...STYLE_ENTETE,
+        contentStyle: { backgroundColor: colors.background },
       }}
     >
       <ExpensesStack.Screen
@@ -133,27 +135,21 @@ function MainTabsNavigator() {
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
-        headerStyle: { backgroundColor: colors.primary },
-        headerTintColor: colors.surface,
-        headerTitleStyle: { fontSize: 17, fontWeight: '700', letterSpacing: 0.2 },
-        headerShadowVisible: false,
+        ...STYLE_ENTETE,
+        sceneStyle: { backgroundColor: colors.background },
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textMuted,
         tabBarStyle: {
           backgroundColor: colors.surface,
-          borderTopWidth: 1,
-          borderTopColor: colors.border,
-          height: 66,
-          paddingTop: spacing.xs,
-          paddingBottom: spacing.sm,
+          borderTopWidth: 0,
           ...shadows.card,
         },
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '700', marginTop: 2 },
-        tabBarItemStyle: { paddingVertical: 2 },
-        tabBarIcon: ({ focused, color, size }) => {
+        tabBarLabelStyle: { fontSize: 11, fontWeight: '700' },
+        tabBarIconStyle: { height: 23 },
+        tabBarIcon: ({ focused, color }) => {
           const icone = ICONES_ONGLETS[route.name];
           const nomIcone = focused ? icone.active : icone.inactive;
-          return <Ionicons name={nomIcone} size={size} color={color} />;
+          return <Ionicons name={nomIcone} size={22} color={color} />;
         },
       })}
     >
@@ -183,6 +179,7 @@ export default function RootNavigator() {
 
   return (
     <NavigationContainer>
+      <StatusBar style={utilisateur ? 'dark' : 'light'} />
       {utilisateur ? <MainTabsNavigator /> : <AuthNavigator />}
     </NavigationContainer>
   );

@@ -59,7 +59,7 @@ export default function AjouterAnnonceScreen({ navigation }) {
       >
         <View style={styles.intro}>
           <View style={styles.iconeIntro}>
-            <Ionicons name="megaphone-outline" size={23} color={colors.primary} />
+            <Ionicons name="megaphone-outline" size={23} color={colors.primaryDark} />
           </View>
           <Text style={styles.titrePage}>Nouvelle annonce</Text>
           <Text style={styles.sousTitre}>Partage une information avec toute ta colocation.</Text>
@@ -116,17 +116,17 @@ export default function AjouterAnnonceScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   contenu: { width: '100%', maxWidth: 600, alignSelf: 'center', padding: spacing.md, paddingBottom: spacing.xl },
-  intro: { alignItems: 'center', marginVertical: spacing.lg },
-  iconeIntro: { width: 56, height: 56, borderRadius: 18, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.sm, ...shadows.button },
-  titrePage: { fontSize: 23, fontWeight: '800', color: colors.text, letterSpacing: -0.3 },
-  sousTitre: { color: colors.textMuted, fontSize: 13, textAlign: 'center', marginTop: spacing.xs },
-  carteFormulaire: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: spacing.radiusLg, padding: spacing.lg, ...shadows.card },
-  label: { color: colors.text, fontSize: 13, fontWeight: '700', marginBottom: spacing.xs },
-  input: { minHeight: 50, backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.border, borderRadius: 14, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, color: colors.text, fontSize: 14 },
+  intro: { marginTop: spacing.sm, marginBottom: spacing.lg, paddingHorizontal: spacing.xs },
+  iconeIntro: { width: 48, height: 48, borderRadius: 16, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', marginBottom: 12, ...shadows.button },
+  titrePage: { fontSize: 28, fontWeight: '900', color: colors.text, letterSpacing: -0.8 },
+  sousTitre: { color: colors.textMuted, fontSize: 14, marginTop: spacing.xs },
+  carteFormulaire: { backgroundColor: colors.surface, borderRadius: spacing.radiusLg, padding: spacing.lg, ...shadows.card },
+  label: { color: colors.text, fontSize: 13, fontWeight: '700', marginBottom: 6 },
+  input: { borderWidth: 1.5, borderColor: colors.border, borderRadius: 14, backgroundColor: colors.surfaceAlt, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, color: colors.text, fontSize: 15, minHeight: 50 },
   inputMessage: { minHeight: 150, paddingTop: spacing.md },
-  compteur: { color: colors.textMuted, textAlign: 'right', fontSize: 11, marginTop: spacing.xs, marginBottom: spacing.md },
-  erreurLigne: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, backgroundColor: colors.dangerSoft, borderRadius: 12, padding: spacing.sm, marginBottom: spacing.md },
-  erreur: { flex: 1, color: colors.danger, fontSize: 13 },
-  bouton: { minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, backgroundColor: colors.primary, borderRadius: 14, marginTop: spacing.xs, ...shadows.button },
-  texteBouton: { color: colors.surface, fontSize: 15, fontWeight: '700' },
+  compteur: { color: colors.textMuted, textAlign: 'right', fontSize: 12, marginTop: spacing.xs, marginBottom: spacing.md },
+  erreurLigne: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, backgroundColor: colors.dangerSoft, borderRadius: 14, paddingHorizontal: spacing.md, paddingVertical: 12, marginBottom: spacing.md },
+  erreur: { flex: 1, color: colors.danger, fontSize: 13, fontWeight: '600' },
+  bouton: { minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, backgroundColor: colors.primary, borderRadius: spacing.radiusFull, ...shadows.button },
+  texteBouton: { color: colors.white, fontSize: 16, fontWeight: '800' },
 });

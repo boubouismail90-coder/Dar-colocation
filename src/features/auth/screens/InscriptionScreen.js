@@ -82,9 +82,8 @@ export default function InscriptionScreen({ navigation }) {
       >
         <View style={styles.enTete}>
           <View style={styles.logo}>
-            <Ionicons name="leaf" size={24} color={colors.surface} />
+            <Ionicons name="home" size={24} color={colors.primaryDark} />
           </View>
-          <Text style={styles.surtitre}>BIENVENUE CHEZ DAR</Text>
           <Text style={styles.titre}>Crée ton espace</Text>
           <Text style={styles.sousTitre}>Organise ta colocation avec tes proches.</Text>
         </View>
@@ -151,7 +150,7 @@ export default function InscriptionScreen({ navigation }) {
             activeOpacity={0.85}
           >
             <Text style={styles.texteBouton}>Créer mon compte</Text>
-            <Ionicons name="arrow-forward" size={19} color={colors.surface} />
+            <Ionicons name="arrow-forward" size={19} color={colors.primaryDark} />
           </TouchableOpacity>
 
           <View style={styles.separateur} />
@@ -170,38 +169,23 @@ export default function InscriptionScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
-  scrollContent: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.xl,
-    width: '100%',
-    maxWidth: 520,
-    alignSelf: 'center',
-  },
-  enTete: { alignItems: 'center', marginBottom: spacing.lg },
-  logo: { width: 60, height: 60, borderRadius: 20, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.sm, ...shadows.button },
-  surtitre: { fontSize: 11, fontWeight: '800', letterSpacing: 1.8, color: colors.accent, marginBottom: spacing.xs },
-  titre: { fontSize: 26, fontWeight: '800', color: colors.text, letterSpacing: -0.3 },
-  sousTitre: { fontSize: 14, color: colors.textMuted, marginTop: spacing.xs, textAlign: 'center' },
-  carte: {
-    backgroundColor: colors.surface,
-    borderRadius: spacing.radiusXl,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: spacing.lg,
-    ...shadows.card,
-  },
-  label: { fontSize: 13, fontWeight: '700', color: colors.text, marginBottom: spacing.xs },
-  champLigne: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderWidth: 1, borderColor: colors.border, borderRadius: 14, backgroundColor: colors.surfaceAlt, paddingHorizontal: spacing.md, marginBottom: spacing.md },
-  input: { flex: 1, minWidth: 0, paddingVertical: spacing.sm, color: colors.text, fontSize: 14 },
-  bouton: { minHeight: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, backgroundColor: colors.primary, borderRadius: 15, marginTop: spacing.xs, ...shadows.button },
-  texteBouton: { color: colors.surface, fontSize: 15, fontWeight: '700' },
-  erreurBoite: { flexDirection: 'row', gap: spacing.xs, alignItems: 'center', backgroundColor: colors.dangerSoft, padding: spacing.sm, borderRadius: 12, marginBottom: spacing.md },
-  erreur: { flex: 1, color: colors.danger, fontSize: 13 },
-  separateur: { height: 1, backgroundColor: colors.border, marginTop: spacing.lg, marginBottom: spacing.md },
-  lienContainer: { flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap' },
+  container: { flex: 1, backgroundColor: colors.primary },
+  scrollContent: { flexGrow: 1, justifyContent: 'center', width: '100%', maxWidth: 480, alignSelf: 'center', paddingHorizontal: spacing.md, paddingTop: 64, paddingBottom: spacing.xl },
+  enTete: { marginBottom: spacing.lg, paddingHorizontal: spacing.sm },
+  logo: { width: 52, height: 52, borderRadius: 16, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.md, ...shadows.button },
+  titre: { fontSize: 34, fontWeight: '900', color: colors.white, letterSpacing: -1 },
+  sousTitre: { fontSize: 15, color: colors.primaryLight, marginTop: spacing.xs },
+  carte: { backgroundColor: colors.surface, borderRadius: spacing.radiusXl, padding: spacing.lg, ...shadows.card },
+
+  label: { fontSize: 13, fontWeight: '700', color: colors.text, marginBottom: 6 },
+  champLigne: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderWidth: 1.5, borderColor: colors.border, borderRadius: 14, backgroundColor: colors.surfaceAlt, paddingHorizontal: spacing.md, marginBottom: spacing.md },
+  input: { flex: 1, minWidth: 0, paddingVertical: spacing.sm, color: colors.text, fontSize: 15 },
+  bouton: { minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, backgroundColor: colors.accent, borderRadius: spacing.radiusFull, marginTop: spacing.sm, ...shadows.button },
+  texteBouton: { color: colors.primaryDark, fontSize: 16, fontWeight: '800' },
+  erreurBoite: { flexDirection: 'row', gap: spacing.sm, alignItems: 'center', backgroundColor: colors.dangerSoft, paddingHorizontal: spacing.md, paddingVertical: 12, borderRadius: 14, marginBottom: spacing.md },
+  erreur: { flex: 1, color: colors.danger, fontSize: 13, fontWeight: '600' },
+  separateur: { height: 0, marginTop: spacing.md },
+  lienContainer: { flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', paddingVertical: spacing.sm },
   lienTexte: { fontSize: 14, color: colors.textMuted },
-  lienGras: { color: colors.primary, fontSize: 14, fontWeight: '700' },
+  lienGras: { color: colors.primary, fontSize: 14, fontWeight: '800' },
 });

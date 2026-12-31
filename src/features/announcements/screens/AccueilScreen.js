@@ -81,7 +81,7 @@ export default function AccueilScreen({ navigation }) {
     <View>
       <View style={styles.enteteAccueil}>
         <View style={styles.avatar}>
-          <Ionicons name="home" size={22} color={colors.surface} />
+          <Ionicons name="home" size={22} color={colors.primaryDark} />
         </View>
         <View style={styles.salutation}>
           <Text style={styles.bonjour}>Bonjour, {utilisateur?.nom || 'colocataire'}</Text>
@@ -125,7 +125,7 @@ export default function AccueilScreen({ navigation }) {
       </View>
 
       <View style={styles.enteteAnnonces}>
-        <View>
+        <View style={styles.enteteAnnoncesTexte}>
           <Text style={styles.titreSection}>Annonces</Text>
           <Text style={styles.aideSection}>Les infos importantes de la colocation.</Text>
         </View>
@@ -135,7 +135,7 @@ export default function AccueilScreen({ navigation }) {
           onPress={() => navigation.navigate('AjouterAnnonce')}
           activeOpacity={0.82}
         >
-          <Ionicons name="add" size={18} color={colors.surface} />
+          <Ionicons name="add" size={18} color={colors.primaryDark} />
           <Text style={styles.texteBouton}>Nouvelle</Text>
         </TouchableOpacity>
       </View>
@@ -190,27 +190,28 @@ export default function AccueilScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   contenu: { width: '100%', maxWidth: 700, alignSelf: 'center', padding: spacing.md, paddingBottom: spacing.xl },
-  enteteAccueil: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, backgroundColor: colors.primary, borderRadius: spacing.radiusLg, padding: spacing.md, marginBottom: spacing.md, ...shadows.button },
-  avatar: { width: 48, height: 48, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.18)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.28)', alignItems: 'center', justifyContent: 'center' },
+  enteteAccueil: { flexDirection: 'row-reverse', alignItems: 'flex-start', gap: spacing.md, backgroundColor: colors.primary, borderRadius: spacing.radiusLg, padding: spacing.lg, paddingBottom: spacing.xl, marginBottom: spacing.sm, ...shadows.button },
+  avatar: { width: 48, height: 48, borderRadius: 16, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
   salutation: { flex: 1 },
-  bonjour: { fontSize: 20, fontWeight: '800', color: colors.white, letterSpacing: -0.2 },
-  sousTitre: { fontSize: 13, color: colors.primaryLight, marginTop: 2 },
+  bonjour: { fontSize: 28, lineHeight: 33, fontWeight: '900', color: colors.white, letterSpacing: -0.8 },
+  sousTitre: { fontSize: 15, fontWeight: '600', color: colors.accent, marginTop: spacing.sm },
   ligne: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.sm },
   enteteAnnonces: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm, marginTop: spacing.lg, marginBottom: spacing.md },
-  titreSection: { fontSize: 19, fontWeight: '800', color: colors.text, letterSpacing: -0.2 },
-  aideSection: { color: colors.textMuted, fontSize: 12, marginTop: 2 },
-  boutonAjout: { minHeight: 42, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, backgroundColor: colors.primary, borderRadius: spacing.radiusFull, paddingHorizontal: spacing.md, ...shadows.button },
-  texteBouton: { color: colors.surface, fontSize: 13, fontWeight: '700' },
-  annonce: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: spacing.radiusMd, padding: spacing.md, marginBottom: spacing.sm, ...shadows.card },
+  enteteAnnoncesTexte: { flex: 1 },
+  titreSection: { fontSize: 22, fontWeight: '900', color: colors.text, letterSpacing: -0.5 },
+  aideSection: { color: colors.textMuted, fontSize: 13, marginTop: 2 },
+  boutonAjout: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, backgroundColor: colors.accent, borderRadius: spacing.radiusFull, paddingLeft: 12, paddingRight: spacing.md, ...shadows.button },
+  texteBouton: { color: colors.primaryDark, fontSize: 14, fontWeight: '800' },
+  annonce: { backgroundColor: colors.surface, borderRadius: spacing.radiusMd, padding: spacing.md, marginBottom: spacing.sm, ...shadows.card },
   annonceEntete: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.sm },
-  annonceIcone: { width: 36, height: 36, borderRadius: 12, backgroundColor: colors.primaryLight, alignItems: 'center', justifyContent: 'center' },
-  annonceTitre: { flex: 1, fontSize: 15, fontWeight: '700', color: colors.text },
-  annonceMessage: { color: colors.text, fontSize: 14, lineHeight: 21, marginBottom: spacing.md },
-  annoncePied: { flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: colors.border, paddingTop: spacing.sm },
-  annonceAuteur: { color: colors.primary, fontSize: 12, fontWeight: '700' },
-  annonceDate: { color: colors.textMuted, fontSize: 12 },
-  videCarte: { alignItems: 'center', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: spacing.radiusMd, padding: spacing.xl, ...shadows.card },
-  videIcone: { width: 52, height: 52, borderRadius: 18, backgroundColor: colors.primaryLight, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.sm },
-  videTitre: { color: colors.text, fontSize: 14, fontWeight: '700' },
-  vide: { textAlign: 'center', color: colors.textMuted, fontSize: 12, marginTop: spacing.xs },
+  annonceIcone: { width: 32, height: 32, borderRadius: spacing.radiusFull, backgroundColor: colors.primaryLight, alignItems: 'center', justifyContent: 'center' },
+  annonceTitre: { flex: 1, fontSize: 16, fontWeight: '800', color: colors.text },
+  annonceMessage: { color: colors.text, fontSize: 15, lineHeight: 22, marginBottom: 12 },
+  annoncePied: { flexDirection: 'row', justifyContent: 'space-between' },
+  annonceAuteur: { color: colors.primary, fontSize: 13, fontWeight: '700' },
+  annonceDate: { color: colors.textMuted, fontSize: 13 },
+  videCarte: { alignItems: 'center', borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.borderStrong, borderRadius: spacing.radiusMd, padding: spacing.xl },
+  videIcone: { width: 52, height: 52, borderRadius: spacing.radiusFull, backgroundColor: colors.primaryLight, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.sm },
+  videTitre: { color: colors.text, fontSize: 16, fontWeight: '800' },
+  vide: { textAlign: 'center', color: colors.textMuted, fontSize: 13, marginTop: spacing.xs },
 });

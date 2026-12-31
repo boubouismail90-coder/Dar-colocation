@@ -92,7 +92,7 @@ export default function ConnexionScreen({ navigation }) {
       >
         <View style={styles.marque}>
           <View style={styles.logo}>
-            <Ionicons name="leaf" size={27} color={colors.surface} />
+            <Ionicons name="home" size={27} color={colors.primaryDark} />
           </View>
           <Text style={styles.nomMarque}>dar</Text>
           <Text style={styles.accroche}>La colocation, bien organisée.</Text>
@@ -141,7 +141,7 @@ export default function ConnexionScreen({ navigation }) {
             activeOpacity={0.85}
           >
             <Text style={styles.texteBouton}>Se connecter</Text>
-            <Ionicons name="arrow-forward" size={19} color={colors.surface} />
+            <Ionicons name="arrow-forward" size={19} color={colors.primaryDark} />
           </TouchableOpacity>
 
           <View style={styles.separateur} />
@@ -161,70 +161,25 @@ export default function ConnexionScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
-  scrollContent: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.xl,
-    width: '100%',
-    maxWidth: 520,
-    alignSelf: 'center',
-  },
-  marque: { alignItems: 'center', marginBottom: spacing.lg },
-  logo: {
-    width: 68,
-    height: 68,
-    borderRadius: 22,
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.sm,
-    ...shadows.button,
-  },
-  nomMarque: { fontSize: 32, fontWeight: '800', color: colors.primary, letterSpacing: 0.8 },
-  accroche: { color: colors.textMuted, fontSize: 13, marginTop: 2 },
-  carte: {
-    backgroundColor: colors.surface,
-    borderRadius: spacing.radiusXl,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: spacing.lg,
-    ...shadows.card,
-  },
-  titre: { fontSize: 24, fontWeight: '800', color: colors.text, textAlign: 'center', letterSpacing: -0.3 },
-  sousTitre: { fontSize: 14, lineHeight: 20, color: colors.textMuted, textAlign: 'center', marginTop: spacing.xs, marginBottom: spacing.lg },
-  label: { fontSize: 13, fontWeight: '700', color: colors.text, marginBottom: spacing.xs },
-  champLigne: {
-    minHeight: 52,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 14,
-    backgroundColor: colors.surfaceAlt,
-    paddingHorizontal: spacing.md,
-    marginBottom: spacing.md,
-  },
+  container: { flex: 1, backgroundColor: colors.primary },
+  scrollContent: { flexGrow: 1, justifyContent: 'center', width: '100%', maxWidth: 480, alignSelf: 'center', paddingHorizontal: spacing.md, paddingTop: 64, paddingBottom: spacing.xl },
+  marque: { marginBottom: spacing.lg, paddingHorizontal: spacing.sm },
+  logo: { width: 60, height: 60, borderRadius: 18, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.md, ...shadows.button },
+  nomMarque: { fontSize: 52, lineHeight: 56, fontWeight: '900', color: colors.white, letterSpacing: -2 },
+  accroche: { color: colors.primaryLight, fontSize: 16, marginTop: spacing.xs },
+  carte: { backgroundColor: colors.surface, borderRadius: spacing.radiusXl, padding: spacing.lg, ...shadows.card },
+  titre: { fontSize: 22, fontWeight: '800', color: colors.text, letterSpacing: -0.4 },
+  sousTitre: { fontSize: 14, lineHeight: 20, color: colors.textMuted, marginTop: spacing.xs, marginBottom: spacing.lg },
+  label: { fontSize: 13, fontWeight: '700', color: colors.text, marginBottom: 6 },
+  champLigne: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderWidth: 1.5, borderColor: colors.border, borderRadius: 14, backgroundColor: colors.surfaceAlt, paddingHorizontal: spacing.md, marginBottom: spacing.md },
   input: { flex: 1, minWidth: 0, paddingVertical: spacing.sm, color: colors.text, fontSize: 15 },
-  bouton: {
-    minHeight: 54,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
-    backgroundColor: colors.primary,
-    borderRadius: 15,
-    marginTop: spacing.xs,
-    ...shadows.button,
-  },
-  texteBouton: { color: colors.surface, fontSize: 15, fontWeight: '700', letterSpacing: 0.2 },
-  erreurBoite: { flexDirection: 'row', gap: spacing.xs, alignItems: 'center', backgroundColor: colors.dangerSoft, padding: spacing.sm, borderRadius: 12, marginBottom: spacing.md },
-  erreur: { flex: 1, color: colors.danger, fontSize: 13 },
-  separateur: { height: 1, backgroundColor: colors.border, marginTop: spacing.lg, marginBottom: spacing.md },
-  lienContainer: { flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap' },
+  bouton: { minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, backgroundColor: colors.accent, borderRadius: spacing.radiusFull, marginTop: spacing.sm, ...shadows.button },
+  texteBouton: { color: colors.primaryDark, fontSize: 16, fontWeight: '800' },
+  erreurBoite: { flexDirection: 'row', gap: spacing.sm, alignItems: 'center', backgroundColor: colors.dangerSoft, paddingHorizontal: spacing.md, paddingVertical: 12, borderRadius: 14, marginBottom: spacing.md },
+  erreur: { flex: 1, color: colors.danger, fontSize: 13, fontWeight: '600' },
+  separateur: { height: 0, marginTop: spacing.md },
+  lienContainer: { flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', paddingVertical: spacing.sm },
   lienTexte: { fontSize: 14, color: colors.textMuted },
-  lienGras: { color: colors.primary, fontSize: 14, fontWeight: '700' },
-  pied: { color: colors.textMuted, fontSize: 12, textAlign: 'center', marginTop: spacing.lg },
+  lienGras: { color: colors.primary, fontSize: 14, fontWeight: '800' },
+  pied: { color: colors.primaryLight, fontSize: 13, textAlign: 'center', marginTop: spacing.lg },
 });

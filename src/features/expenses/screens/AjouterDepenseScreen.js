@@ -469,7 +469,7 @@ export default function AjouterDepenseScreen({ navigation, route }) {
           disabled={chargement}
         >
           {chargement ? (
-            <ActivityIndicator color={colors.white} />
+            <ActivityIndicator color={colors.primaryDark} />
           ) : (
             <Text style={styles.texteBouton}>
               {modeEdition ? 'Enregistrer les modifications' : 'Ajouter la dépense'}
@@ -483,97 +483,33 @@ export default function AjouterDepenseScreen({ navigation, route }) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
-  contenu: { padding: spacing.md, paddingBottom: spacing.xl },
+  contenu: { width: '100%', maxWidth: 700, alignSelf: 'center', padding: spacing.md, paddingBottom: spacing.xl },
 
-  erreur: {
-    backgroundColor: colors.dangerSoft,
-    color: colors.danger,
-    padding: spacing.sm,
-    borderRadius: spacing.radiusSm,
-    marginBottom: spacing.md,
-    fontSize: 13,
-    textAlign: 'center',
-  },
-  label: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: colors.text,
-    marginBottom: spacing.xs,
-    marginTop: spacing.sm,
-  },
-  input: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 12,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    color: colors.text,
-    marginBottom: spacing.xs,
-    minHeight: 48,
-  },
+  erreur: { backgroundColor: colors.dangerSoft, color: colors.danger, paddingHorizontal: spacing.md, paddingVertical: 12, borderRadius: 14, overflow: 'hidden', marginBottom: spacing.sm, fontSize: 13, fontWeight: '600' },
+  label: { fontSize: 14, fontWeight: '800', color: colors.text, marginBottom: spacing.sm, marginTop: spacing.md },
+  input: { borderWidth: 1.5, borderColor: colors.border, borderRadius: 14, backgroundColor: colors.surface, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, color: colors.text, fontSize: 15, minHeight: 50 },
 
-  ligneArticle: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-  },
-  champNomArticle: { flex: 1 },
-  champPrix: { width: 90 },
-  boutonSupprimerArticle: { padding: spacing.sm, marginBottom: spacing.xs },
+  ligneArticle: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.sm },
+  champNomArticle: { flex: 1, minWidth: 0 },
+  champPrix: { width: 96 },
+  boutonSupprimerArticle: { width: 44, height: 44, borderRadius: spacing.radiusFull, backgroundColor: colors.dangerSoft, alignItems: 'center', justifyContent: 'center' },
 
-  lienAjout: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    marginVertical: spacing.xs,
-  },
-  texteLienAjout: { color: colors.primary, fontWeight: '600', fontSize: 14 },
+  lienAjout: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: spacing.sm },
+  texteLienAjout: { color: colors.primary, fontWeight: '800', fontSize: 14 },
 
-  carteTotal: {
-    backgroundColor: colors.primaryLight,
-    borderRadius: spacing.radiusMd,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: spacing.md,
-    marginVertical: spacing.sm,
-  },
-  labelTotal: { fontSize: 18, fontWeight: '800', color: colors.primary },
-  detailConversion: { fontSize: 12, color: colors.textMuted, marginTop: 2 },
+  carteTotal: { backgroundColor: colors.primary, borderRadius: spacing.radiusMd, padding: 20, marginTop: spacing.sm, marginBottom: spacing.xs },
+  labelTotal: { fontSize: 24, fontWeight: '900', color: colors.accent, letterSpacing: -0.6 },
+  detailConversion: { fontSize: 13, color: colors.primaryLight, marginTop: spacing.xs },
 
-  rangeeChips: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-    marginBottom: spacing.xs,
-  },
-  chip: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: spacing.radiusFull,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
-  },
-  chipActif: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
-  },
-  texteChip: { fontSize: 13, color: colors.textMuted },
-  texteChipActif: { color: colors.white, fontWeight: '600' },
+  rangeeChips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.sm },
+  chip: { minHeight: 40, justifyContent: 'center', backgroundColor: colors.surface, borderRadius: spacing.radiusFull, paddingHorizontal: spacing.md },
+  chipActif: { backgroundColor: colors.primary },
+  texteChip: { fontSize: 14, fontWeight: '600', color: colors.text },
+  texteChipActif: { color: colors.white },
 
-  infoVide: { fontSize: 13, color: colors.textMuted, marginBottom: spacing.sm },
+  infoVide: { fontSize: 14, color: colors.textMuted, marginBottom: spacing.sm },
 
-  bouton: {
-    backgroundColor: colors.primary,
-    borderRadius: 14,
-    paddingVertical: spacing.md,
-    minHeight: 54,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginTop: spacing.lg,
-    ...shadows.button,
-  },
-  boutonDesactive: { opacity: 0.7 },
-  texteBouton: { color: colors.white, fontSize: 16, fontWeight: 'bold' },
+  bouton: { backgroundColor: colors.accent, borderRadius: spacing.radiusFull, minHeight: 56, justifyContent: 'center', alignItems: 'center', marginTop: spacing.lg, ...shadows.button },
+  boutonDesactive: { opacity: 0.6 },
+  texteBouton: { color: colors.primaryDark, fontSize: 16, fontWeight: '800' },
 });

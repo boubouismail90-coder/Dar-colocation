@@ -173,7 +173,7 @@ export default function MenageScreen() {
   return (
     <ScrollView style={styles.ecran} contentContainerStyle={styles.contenu}>
       <View style={styles.entete}>
-        <View>
+        <View style={styles.enteteTexte}>
           <Text style={styles.titrePage}>Ménage</Text>
           <Text style={styles.sousTitre}>Les tâches de la colocation, au même endroit.</Text>
         </View>
@@ -183,7 +183,7 @@ export default function MenageScreen() {
           style={styles.boutonRond}
           onPress={formulaireVisible ? fermerFormulaire : ouvrirNouvelleTache}
         >
-          <Ionicons name={formulaireVisible ? 'close' : 'add'} size={25} color={colors.surface} />
+          <Ionicons name={formulaireVisible ? 'close' : 'add'} size={25} color={colors.primaryDark} />
         </TouchableOpacity>
       </View>
 
@@ -345,44 +345,45 @@ export default function MenageScreen() {
 const styles = StyleSheet.create({
   ecran: { flex: 1, backgroundColor: colors.background },
   contenu: { width: '100%', maxWidth: 700, alignSelf: 'center', padding: spacing.md, paddingBottom: spacing.xl },
-  entete: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.md },
-  titrePage: { color: colors.text, fontSize: 24, fontWeight: '800', letterSpacing: -0.3 },
+  entete: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.md },
+  enteteTexte: { flex: 1 },
+  titrePage: { color: colors.text, fontSize: 28, fontWeight: '900', letterSpacing: -0.8 },
   sousTitre: { color: colors.textMuted, fontSize: 13, marginTop: 2 },
-  boutonRond: { width: 48, height: 48, borderRadius: 16, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', ...shadows.button },
-  resume: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.primary, borderRadius: spacing.radiusLg, padding: spacing.md, marginBottom: spacing.md, ...shadows.button },
-  resumeItem: { flex: 1, alignItems: 'center' },
-  resumeNombre: { color: colors.white, fontSize: 24, fontWeight: '800' },
-  resumeLibelle: { color: colors.primaryLight, fontSize: 12, fontWeight: '600', marginTop: 2 },
-  separateur: { width: 1, height: 34, backgroundColor: 'rgba(255,255,255,0.22)' },
-  carte: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: spacing.radiusLg, padding: spacing.md, marginBottom: spacing.md, ...shadows.card },
-  titreCarte: { color: colors.primary, fontSize: 17, fontWeight: '800', marginBottom: spacing.md },
-  label: { color: colors.text, fontSize: 13, fontWeight: '700', marginBottom: spacing.xs },
-  input: { borderWidth: 1, borderColor: colors.border, borderRadius: 12, backgroundColor: colors.surfaceAlt, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, marginBottom: spacing.md, color: colors.text, minHeight: 48 },
-  inputDescription: { minHeight: 70, textAlignVertical: 'top' },
+  boutonRond: { width: 52, height: 52, borderRadius: spacing.radiusFull, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', ...shadows.button },
+  resume: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.primary, borderRadius: spacing.radiusLg, padding: 20, marginBottom: spacing.md, ...shadows.button },
+  resumeItem: { flex: 1, paddingHorizontal: spacing.xs },
+  resumeNombre: { color: colors.accent, fontSize: 40, lineHeight: 44, fontWeight: '900', letterSpacing: -1.5 },
+  resumeLibelle: { color: colors.white, fontSize: 14, fontWeight: '600' },
+  separateur: { width: 1, height: 44, backgroundColor: 'rgba(255,255,255,0.25)', marginRight: spacing.md },
+  carte: { backgroundColor: colors.surface, borderRadius: spacing.radiusLg, padding: 20, marginBottom: spacing.md, ...shadows.card },
+  titreCarte: { color: colors.text, fontSize: 20, fontWeight: '900', letterSpacing: -0.4, marginBottom: spacing.md },
+  label: { color: colors.text, fontSize: 13, fontWeight: '700', marginBottom: 6 },
+  input: { borderWidth: 1.5, borderColor: colors.border, borderRadius: 14, backgroundColor: colors.surfaceAlt, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, color: colors.text, fontSize: 15, minHeight: 50, marginBottom: spacing.md },
+  inputDescription: { minHeight: 76, textAlignVertical: 'top' },
   listeMembres: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.md },
-  puceMembre: { borderWidth: 1, borderColor: colors.border, borderRadius: 18, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
-  puceActive: { borderColor: colors.primary, backgroundColor: colors.primaryLight },
-  textePuce: { color: colors.textMuted, fontSize: 13 },
-  textePuceActive: { color: colors.primary, fontWeight: '700' },
+  puceMembre: { backgroundColor: colors.surfaceAlt, borderRadius: spacing.radiusFull, paddingHorizontal: spacing.md, paddingVertical: 10 },
+  puceActive: { backgroundColor: colors.primary },
+  textePuce: { color: colors.text, fontSize: 14, fontWeight: '600' },
+  textePuceActive: { color: colors.white },
   aide: { color: colors.textMuted, fontSize: 12, marginTop: -spacing.sm, marginBottom: spacing.md },
-  erreur: { color: colors.danger, fontSize: 13, marginBottom: spacing.sm },
-  actionsFormulaire: { flexDirection: 'row', justifyContent: 'flex-end', gap: spacing.sm, marginTop: spacing.xs },
-  boutonSecondaire: { borderWidth: 1, borderColor: colors.border, borderRadius: spacing.radiusSm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
-  texteSecondaire: { color: colors.textMuted, fontWeight: '600' },
-  boutonPrincipal: { backgroundColor: colors.primary, borderRadius: 12, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, ...shadows.button },
-  texteBouton: { color: colors.surface, fontWeight: 'bold' },
-  filtres: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md },
-  filtre: { borderWidth: 1, borderColor: colors.border, borderRadius: spacing.radiusFull, backgroundColor: colors.surface, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
-  filtreActif: { borderColor: colors.primary, backgroundColor: colors.primary },
-  texteFiltre: { color: colors.textMuted, fontSize: 13, fontWeight: '600' },
-  texteFiltreActif: { color: colors.white, fontWeight: '700' },
-  vide: { alignItems: 'center', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: spacing.radiusMd, padding: spacing.xl, ...shadows.card },
-  texteVide: { color: colors.textMuted, fontSize: 13, marginTop: spacing.sm },
-  tache: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: spacing.radiusMd, paddingVertical: spacing.sm, paddingHorizontal: spacing.sm, marginBottom: spacing.sm, ...shadows.card },
-  boutonEtat: { padding: spacing.xs, marginRight: spacing.xs },
+  erreur: { color: colors.danger, fontSize: 13, fontWeight: '600', marginBottom: spacing.sm },
+  actionsFormulaire: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.xs },
+  boutonSecondaire: { minHeight: 50, justifyContent: 'center', borderRadius: spacing.radiusFull, backgroundColor: colors.primaryLight, paddingHorizontal: 20 },
+  texteSecondaire: { color: colors.primary, fontSize: 15, fontWeight: '700' },
+  boutonPrincipal: { flex: 1, minHeight: 50, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary, borderRadius: spacing.radiusFull, paddingHorizontal: spacing.md, ...shadows.button },
+  texteBouton: { color: colors.white, fontSize: 15, fontWeight: '800' },
+  filtres: { flexDirection: 'row', backgroundColor: colors.border, borderRadius: spacing.radiusFull, padding: spacing.xs, marginBottom: 12 },
+  filtre: { flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center', borderRadius: spacing.radiusFull },
+  filtreActif: { backgroundColor: colors.surface },
+  texteFiltre: { color: colors.textMuted, fontSize: 14, fontWeight: '600' },
+  texteFiltreActif: { color: colors.primary, fontWeight: '800' },
+  vide: { alignItems: 'center', borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.borderStrong, borderRadius: spacing.radiusMd, padding: spacing.xl },
+  texteVide: { color: colors.textMuted, fontSize: 14, marginTop: spacing.sm },
+  tache: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderRadius: spacing.radiusMd, paddingVertical: 10, paddingHorizontal: spacing.sm, marginBottom: 6, ...shadows.card },
+  boutonEtat: { padding: spacing.sm, marginRight: spacing.xs },
   infosTache: { flex: 1, paddingVertical: spacing.xs },
-  titreTache: { color: colors.text, fontSize: 14, fontWeight: '600' },
-  tacheTerminee: { color: colors.textMuted, textDecorationLine: 'line-through' },
-  metaTache: { color: colors.textMuted, fontSize: 11, marginTop: spacing.xs },
-  boutonAction: { padding: spacing.sm },
+  titreTache: { color: colors.text, fontSize: 16, fontWeight: '700' },
+  tacheTerminee: { color: colors.textMuted, fontWeight: '500', textDecorationLine: 'line-through' },
+  metaTache: { color: colors.textMuted, fontSize: 13, marginTop: 2 },
+  boutonAction: { padding: 10 },
 });

@@ -142,7 +142,7 @@ export default function CoursesScreen({ navigation }) {
             keyboardType="numeric"
           />
           <TouchableOpacity style={styles.boutonAjout} onPress={handleAjouter}>
-            <Ionicons name="add" size={22} color={colors.surface} />
+            <Ionicons name="add" size={22} color={colors.primaryDark} />
             <Text style={styles.texteBouton}>Ajouter</Text>
           </TouchableOpacity>
         </View>
@@ -202,139 +202,27 @@ export default function CoursesScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-    padding: spacing.md,
-  },
-  titre: {
-    fontSize: 24,
-    fontWeight: '800',
-    color: colors.text,
-    letterSpacing: -0.3,
-  },
-  sousTitre: {
-    fontSize: 13,
-    color: colors.textMuted,
-    marginTop: 2,
-    marginBottom: spacing.md,
-  },
-  boutonFrigo: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    alignSelf: 'flex-start',
-    backgroundColor: colors.primaryLight,
-    borderRadius: spacing.radiusFull,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    marginBottom: spacing.md,
-  },
-  texteFrigo: {
-    color: colors.primary,
-    fontWeight: '700',
-    fontSize: 13,
-  },
-  carte: {
-    backgroundColor: colors.surface,
-    borderRadius: spacing.radiusLg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: spacing.md,
-    marginBottom: spacing.md,
-    ...shadows.card,
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 12,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    marginBottom: spacing.sm,
-    color: colors.text,
-    backgroundColor: colors.surfaceAlt,
-    minHeight: 46,
-  },
-  rowInput: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  inputQuantite: {
-    width: 72,
-    marginBottom: 0,
-  },
-  boutonAjout: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.xs,
-    backgroundColor: colors.primary,
-    borderRadius: 12,
-    minHeight: 46,
-    paddingVertical: spacing.sm,
-    ...shadows.button,
-  },
-  texteBouton: {
-    color: colors.surface,
-    fontWeight: 'bold',
-  },
-  erreur: {
-    color: colors.danger,
-    fontSize: 13,
-    marginTop: spacing.sm,
-  },
-  boutonVider: {
-    alignSelf: 'flex-end',
-    marginBottom: spacing.sm,
-  },
-  texteVider: {
-    color: colors.danger,
-    fontWeight: '600',
-  },
-  liste: {
-    paddingBottom: spacing.lg,
-  },
-  article: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: spacing.radiusMd,
-    padding: spacing.md,
-    marginBottom: spacing.sm,
-    ...shadows.card,
-  },
-  articleInfos: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    marginRight: spacing.sm,
-  },
-  articleTexte: {
-    flex: 1,
-  },
-  articleNom: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: colors.text,
-  },
-  articleAchete: {
-    textDecorationLine: 'line-through',
-    color: colors.textMuted,
-  },
-  articleDetail: {
-    fontSize: 12,
-    color: colors.textMuted,
-    marginTop: spacing.xs,
-  },
-  vide: {
-    textAlign: 'center',
-    color: colors.textMuted,
-    marginTop: spacing.lg,
-  },
+  container: { flex: 1, width: '100%', maxWidth: 700, alignSelf: 'center', backgroundColor: colors.background, padding: spacing.md },
+  titre: { fontSize: 28, fontWeight: '900', color: colors.text, letterSpacing: -0.8 },
+
+  sousTitre: { fontSize: 14, color: colors.textMuted, marginTop: 2, marginBottom: 12 },
+  boutonFrigo: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, minHeight: 48, backgroundColor: colors.primaryLight, borderRadius: spacing.radiusFull, marginBottom: spacing.sm },
+  texteFrigo: { color: colors.primary, fontWeight: '800', fontSize: 14 },
+  carte: { backgroundColor: colors.surface, borderRadius: spacing.radiusLg, padding: spacing.md, marginBottom: spacing.md, ...shadows.card },
+  input: { borderWidth: 1.5, borderColor: colors.border, borderRadius: 14, backgroundColor: colors.surfaceAlt, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, color: colors.text, fontSize: 15, minHeight: 50, marginBottom: spacing.sm },
+  rowInput: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  inputQuantite: { width: 76, textAlign: 'center', marginBottom: 0 },
+  boutonAjout: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, backgroundColor: colors.accent, borderRadius: spacing.radiusFull, minHeight: 50, ...shadows.button },
+  texteBouton: { color: colors.primaryDark, fontSize: 15, fontWeight: '800' },
+  erreur: { color: colors.danger, fontSize: 13, fontWeight: '600', marginTop: 12 },
+  boutonVider: { alignSelf: 'flex-end', paddingVertical: spacing.xs, marginBottom: spacing.sm },
+  texteVider: { color: colors.danger, fontSize: 13, fontWeight: '700' },
+  liste: { paddingBottom: spacing.lg },
+  article: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.surface, borderRadius: spacing.radiusMd, paddingHorizontal: spacing.md, paddingVertical: 14, marginBottom: 6, ...shadows.card },
+  articleInfos: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, marginRight: spacing.sm },
+  articleTexte: { flex: 1 },
+  articleNom: { fontSize: 16, fontWeight: '700', color: colors.text },
+  articleAchete: { textDecorationLine: 'line-through', color: colors.textMuted, fontWeight: '500' },
+  articleDetail: { fontSize: 13, color: colors.textMuted, marginTop: 2 },
+  vide: { textAlign: 'center', color: colors.textMuted, lineHeight: 20, marginTop: spacing.lg },
 });

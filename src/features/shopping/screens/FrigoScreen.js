@@ -159,7 +159,7 @@ export default function FrigoScreen() {
           const alerte = infosAlerte(item.datePeremption);
 
           return (
-            <View style={[styles.produit, { borderLeftColor: alerte.couleur }]}>
+            <View style={styles.produit}>
               <View style={styles.produitTexte}>
                 <Text style={styles.produitNom}>{item.nom}</Text>
                 <Text style={styles.produitDetail}>
@@ -184,99 +184,20 @@ export default function FrigoScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-    padding: spacing.md,
-  },
-  titre: {
-    fontSize: 24,
-    fontWeight: '800',
-    color: colors.text,
-    letterSpacing: -0.3,
-  },
-  sousTitre: {
-    fontSize: 13,
-    color: colors.textMuted,
-    marginTop: 2,
-    marginBottom: spacing.md,
-  },
-  carte: {
-    backgroundColor: colors.surface,
-    borderRadius: spacing.radiusLg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: spacing.md,
-    marginBottom: spacing.md,
-    ...shadows.card,
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 12,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    marginBottom: spacing.sm,
-    color: colors.text,
-    backgroundColor: colors.surfaceAlt,
-    minHeight: 46,
-  },
-  erreur: {
-    color: colors.danger,
-    fontSize: 13,
-    marginBottom: spacing.sm,
-  },
-  bouton: {
-    backgroundColor: colors.primary,
-    borderRadius: 12,
-    minHeight: 48,
-    paddingVertical: spacing.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...shadows.button,
-  },
-  texteBouton: {
-    color: colors.surface,
-    fontWeight: 'bold',
-  },
-  liste: {
-    paddingBottom: spacing.lg,
-  },
-  produit: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: spacing.radiusMd,
-    borderLeftWidth: 5,
-    padding: spacing.md,
-    marginBottom: spacing.sm,
-    ...shadows.card,
-  },
-  produitTexte: {
-    flex: 1,
-    marginRight: spacing.sm,
-  },
-  produitNom: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: colors.text,
-  },
-  produitDetail: {
-    fontSize: 12,
-    color: colors.textMuted,
-    marginTop: spacing.xs,
-  },
-  alerte: {
-    fontSize: 13,
-    fontWeight: '600',
-    marginTop: spacing.xs,
-  },
-  vide: {
-    textAlign: 'center',
-    color: colors.textMuted,
-    marginTop: spacing.lg,
-  },
+  container: { flex: 1, width: '100%', maxWidth: 700, alignSelf: 'center', backgroundColor: colors.background, padding: spacing.md },
+  titre: { fontSize: 28, fontWeight: '900', color: colors.text, letterSpacing: -0.8 },
+
+  sousTitre: { fontSize: 13, lineHeight: 19, color: colors.textMuted, marginTop: 2, marginBottom: 12 },
+  carte: { backgroundColor: colors.surface, borderRadius: spacing.radiusLg, padding: spacing.md, marginBottom: spacing.md, ...shadows.card },
+  input: { borderWidth: 1.5, borderColor: colors.border, borderRadius: 14, backgroundColor: colors.surfaceAlt, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, color: colors.text, fontSize: 15, minHeight: 50, marginBottom: spacing.sm },
+  erreur: { color: colors.danger, fontSize: 13, fontWeight: '600', marginBottom: spacing.sm },
+  bouton: { backgroundColor: colors.accent, borderRadius: spacing.radiusFull, minHeight: 50, alignItems: 'center', justifyContent: 'center', ...shadows.button },
+  texteBouton: { color: colors.primaryDark, fontSize: 15, fontWeight: '800' },
+  liste: { paddingBottom: spacing.lg },
+  produit: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.surface, borderRadius: spacing.radiusMd, padding: spacing.md, marginBottom: 6, ...shadows.card },
+  produitTexte: { flex: 1, marginRight: spacing.sm },
+  produitNom: { fontSize: 16, fontWeight: '700', color: colors.text },
+  produitDetail: { fontSize: 13, color: colors.textMuted, marginTop: 2 },
+  alerte: { alignSelf: 'flex-start', overflow: 'hidden', backgroundColor: colors.surfaceAlt, borderRadius: spacing.radiusFull, paddingHorizontal: 12, paddingVertical: spacing.xs, fontSize: 13, fontWeight: '800', marginTop: spacing.sm },
+  vide: { textAlign: 'center', color: colors.textMuted, lineHeight: 20, marginTop: spacing.lg },
 });
